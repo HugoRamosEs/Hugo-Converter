@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { BITRATES, DEFAULT_SETTINGS, FORMATS, HEIGHTS, type Settings } from '../lib/jobs'
 
-const KEY = 'settings:v2'
+const KEY = 'settings:v3'
 const listeners = new Set<() => void>()
 let current: Settings | undefined
 

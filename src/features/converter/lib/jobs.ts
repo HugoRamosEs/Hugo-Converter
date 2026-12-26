@@ -27,7 +27,7 @@ export type JobMessage =
 
 export const BITRATES = [320, 256, 192, 128]
 export const HEIGHTS = [2160, 1440, 1080, 720, 480, 360]
-export const DEFAULT_SETTINGS: Settings = { format: 'mp3', bitrate: 192, height: 1080 }
+export const DEFAULT_SETTINGS: Settings = { format: 'mp3', bitrate: 320, height: 1080 }
 
 // H.264 plays everywhere, so it wins when the resolution is the same.
 const CODEC_ORDER: MediaFormat['codec'][] = ['avc', 'av1', 'vp9']

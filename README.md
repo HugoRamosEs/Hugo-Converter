@@ -21,7 +21,7 @@ Paste a YouTube, SoundCloud or Spotify link and download the song, the video or 
 
 - Choose the tracks of a playlist and get them in one ZIP.
 - Files include the title, artist and cover.
-- **MP3** goes from 128 to 320 kbps. The default, 192, suits the quality of the source audio.
+- **MP3** goes from 128 to 320 kbps, with 320 as the default.
 - **M4A** is faster and keeps the original audio when it is AAC.
 - The interface is in English and Spanish, with light and dark themes.
 
