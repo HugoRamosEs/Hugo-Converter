@@ -1,0 +1,23 @@
+name: Pull request target
+
+# Only develop can be merged into main, so any other pull request is moved to develop.
+# This event has write access: never check out or run the code of the pull request here.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  move:
+    if: github.head_ref != 'develop' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: gh api --method PATCH "$PULL_REQUEST" --field base=develop

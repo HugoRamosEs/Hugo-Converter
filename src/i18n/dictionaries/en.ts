@@ -1,0 +1,86 @@
+import type { ErrorCode } from '@/lib/errors'
+
+export const en = {
+  meta: {
+    title: 'Hugo Converter: YouTube, SoundCloud and Spotify to MP3 and MP4',
+    description: 'Paste a link and save songs, videos and playlists as MP3, M4A or MP4. Free, with no ads and no sign-up.',
+  },
+  header: { theme: 'Switch between light and dark', language: 'Language' },
+  platforms: {
+    legend: 'Platform',
+    heading: 'Download from {platform}',
+    placeholder: 'Paste a {platform} link',
+    youtube: {
+      about: 'Videos, Shorts and playlists in MP4 up to 4K, MP3 or M4A',
+      note: 'Live, private and age-restricted videos can’t be downloaded.',
+    },
+    soundcloud: {
+      about: 'Tracks and sets in MP3 or M4A',
+      note: 'Private and protected tracks can’t be downloaded.',
+    },
+    spotify: {
+      about: 'Songs, albums and playlists in MP3 or M4A',
+      note: 'The audio comes from YouTube or SoundCloud. Playlists show their first 100 songs.',
+    },
+  },
+  form: {
+    label: 'Link to a song, video or playlist',
+    paste: 'Paste link',
+    clear: 'Clear link',
+    search: 'Search',
+    searching: 'Searching…',
+  },
+  result: {
+    label: 'Result',
+    untitled: 'Untitled',
+    kinds: { youtube: 'Video', soundcloud: 'Track', spotify: 'Song', playlist: 'Playlist', album: 'Album' },
+    tracks: { one: '{count} track', other: '{count} tracks' },
+    openPlaylist: 'Open the full playlist',
+    truncatedSpotify: 'Spotify only shows the first 100 songs of a playlist. Split it to get the rest.',
+    truncated: 'This playlist is very long, so only the first 1000 videos are listed.',
+    selectAll: 'Select all',
+    unavailable: 'Not available',
+  },
+  quality: {
+    format: 'Format',
+    quality: 'Quality',
+    mp3: 'Plays on any device.',
+    m4a: 'Original audio, not re-encoded.',
+    mp4: 'Video with sound.',
+    recommended: '{value} (recommended)',
+    best: 'Best available',
+  },
+  download: {
+    one: 'Download {format}',
+    many: { one: 'Download {count} track', other: 'Download {count} tracks' },
+    preparing: 'Preparing the file…',
+    bytes: '{received} of {total}',
+    count: '{done} of {total} ready',
+    progress: 'Download progress',
+    saved: 'Saved to your downloads',
+    partial: '{done} ready, {failed} failed',
+    failed: 'None could be downloaded',
+    cancel: 'Cancel',
+    retry: 'Retry',
+    saveAgain: 'Save again',
+    change: 'Change format',
+    done: 'Ready',
+    error: 'Failed',
+    active: 'Downloading',
+  },
+  errors: {
+    invalid_link: 'That link doesn’t work here. Paste one from YouTube, SoundCloud or Spotify.',
+    not_found: 'Nothing found. Check that the link is right and the content is public.',
+    blocked: 'YouTube is limiting requests right now. Wait a minute and try again.',
+    age_restricted: 'YouTube asks for an account to play this video, so it can’t be downloaded.',
+    live: 'This is live. You can download it once it ends.',
+    protected: 'The platform doesn’t allow this content to be downloaded.',
+    no_match: 'We couldn’t find this song on YouTube or SoundCloud.',
+    upstream: 'The platform didn’t respond. Try again in a moment.',
+    codec: 'Your browser can’t convert this file. Pick another format or update the browser.',
+    storage: 'Your device is out of space. Free some up or pick a lower quality.',
+    network: 'The connection was lost. Check your internet and try again.',
+  } satisfies Record<ErrorCode, string>,
+}
+
+export type Dictionary = typeof en
