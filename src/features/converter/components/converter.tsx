@@ -103,7 +103,7 @@ export function Converter() {
             />
           </div>
           {home && (
-            <p key={`${source}-note`} className="rise text-base-content/75 max-w-md text-sm text-balance [--i:4]">
+            <p key={`${source}-note`} className="rise text-base-content/75 w-full text-sm text-pretty [--i:4]">
               <PlatformText source={source} textOf={(option) => t.platforms[option].note} />
             </p>
           )}
