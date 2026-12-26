@@ -72,6 +72,8 @@ interface Video {
   track: Track
   formats: DirectFormat[]
   userAgent: string
+  /** Visitor id its links belong to. */
+  visitor: Promise<string>
 }
 
 const videos = new TtlCache<Video>(60 * 60_000)
@@ -132,15 +134,15 @@ function refusalOf(status = '', reason = ''): ErrorCode {
 }
 
 /** Asks for a video as one client. Returns the reason when YouTube refuses. */
-async function askPlayer(client: Client, id: string, visitor: string): Promise<Video | ErrorCode> {
-  const data = await innertube<PlayerResponse>('player', client, { videoId: id, contentCheckOk: true, racyCheckOk: true }, visitor)
+async function askPlayer(client: Client, id: string, visitor: Promise<string>): Promise<Video | ErrorCode> {
+  const data = await innertube<PlayerResponse>('player', client, { videoId: id, contentCheckOk: true, racyCheckOk: true }, await visitor)
   const { status, reason } = data.playabilityStatus ?? {}
   const details = data.videoDetails
   if (status === 'LIVE_STREAM_OFFLINE') throw new AppError('live')
   if (status === 'OK' && details) {
     if (details.isLive) throw new AppError('live')
     const formats = toFormats(data.streamingData?.adaptiveFormats ?? [])
-    if (formats.length) return { formats, userAgent: client.userAgent, track: toTrack(id, details, formats) }
+    if (formats.length) return { formats, userAgent: client.userAgent, visitor, track: toTrack(id, details, formats) }
   }
   return refusalOf(status, reason)
 }
@@ -150,14 +152,14 @@ async function loadVideo(id: string): Promise<Video> {
 
   for (const delay of RETRY_DELAYS_MS) {
     if (delay) await setTimeout(delay)
-    const visitor = await getVisitor()
+    const visitor = getVisitor()
     for (const client of PLAYER_CLIENTS) {
       const answer = await askPlayer(client, id, visitor)
       if (typeof answer !== 'string') return answer
       failure = answer
     }
     if (failure !== 'blocked') break
-    visitors.delete('visitor')
+    visitors.delete('visitor', visitor)
   }
   throw new AppError(failure)
 }
@@ -178,7 +180,7 @@ function toTrack(id: string, details: NonNullable<PlayerResponse['videoDetails']
 
 export const getVideo = (id: string): Promise<Video> => videos.get(id, () => loadVideo(id))
 
-const LINK_ATTEMPTS = 2
+const LINK_ATTEMPTS = 4
 
 /** Asks the main server for a byte range and then the backup one. Null when both fail. */
 async function requestRange(link: string, headers: HeadersInit, signal: AbortSignal): Promise<Response | null> {
@@ -191,7 +193,7 @@ async function requestRange(link: string, headers: HeadersInit, signal: AbortSig
   return null
 }
 
-/** Streams one byte range, trying again with a fresh link when both servers fail. */
+/** Streams one byte range, trying again with a fresh visitor and link when both servers fail. */
 export async function fetchRange(id: string, itag: number, size: number, start: number, end: number, signal: AbortSignal) {
   for (let attempt = 0; attempt < LINK_ATTEMPTS; attempt++) {
     const pending = getVideo(id)
@@ -201,6 +203,8 @@ export async function fetchRange(id: string, itag: number, size: number, start: 
       const headers = { Range: `bytes=${start}-${end}`, 'User-Agent': video.userAgent }
       const response = await requestRange(format.url, headers, signal)
       if (response) return response
+      // YouTube refuses many links of about one in four visitors, so this one is not used again.
+      visitors.delete('visitor', video.visitor)
     }
     // Other chunks may have renewed it already, so only the failed link is dropped.
     videos.delete(id, pending)
