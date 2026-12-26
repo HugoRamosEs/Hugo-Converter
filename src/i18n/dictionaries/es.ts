@@ -10,6 +10,7 @@ export const es: Dictionary = {
     legend: 'Plataforma',
     heading: 'Descargar de {platform}',
     placeholder: 'Enlace de {platform}',
+    busy: 'YouTube está ocupado. Reintentando…',
     youtube: {
       about: 'Vídeos, Shorts y playlists en MP4 hasta 4K, MP3 o M4A',
       note: 'No se pueden descargar directos ni vídeos privados o con restricción de edad.',

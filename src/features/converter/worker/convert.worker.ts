@@ -28,7 +28,7 @@ const TRY_NEXT = new Set<ErrorCode>(['not_found', 'age_restricted', 'blocked', '
 const post = (message: JobMessage): void => self.postMessage(message)
 
 self.onmessage = async ({ data: job }: MessageEvent<Job>) => {
-  const progress: Progress = { received: 0, total: 0 }
+  const progress: Progress = { received: 0, total: 0, blocked: false }
   const timer = setInterval(() => post({ type: 'progress', ...progress }), PROGRESS_INTERVAL_MS)
   try {
     const file = await run(job, progress)
@@ -50,12 +50,14 @@ async function run(job: Job, progress: Progress): Promise<File> {
   const { track } = job
   if (track.source !== 'spotify') return convert(job, track.source, track.id, loadCover(track.cover), progress)
 
-  const { candidates, cover } = await getJson<Match>('/api/match', { id: track.id })
+  const { candidates, cover } = await getJson<Match>('/api/match', { id: track.id }, () => (progress.blocked = true))
   const images = loadCover(cover ?? track.cover)
   let failure: unknown
   for (const { source, id } of candidates) {
+    // After a long block, other YouTube videos would only wait again.
+    if (source === 'youtube' && failure && codeOf(failure) === 'blocked') continue
     try {
-      Object.assign(progress, { received: 0, total: 0 })
+      Object.assign(progress, { received: 0, total: 0, blocked: false })
       return await convert(job, source, id, images, progress)
     } catch (error) {
       failure = error
@@ -72,7 +74,8 @@ async function convert(
   images: ReturnType<typeof loadCover>,
   progress: Progress,
 ): Promise<File> {
-  const stream = await getJson<Stream>('/api/stream', { source, id })
+  const stream = await getJson<Stream>('/api/stream', { source, id }, () => (progress.blocked = true))
+  progress.blocked = false
   const sources = stream.type === 'hls' ? [await hlsSource(stream.url, progress)] : await pickSources(stream, job, progress)
   const inputs = sources.map((media) => new Input({ source: media, formats: ALL_FORMATS }))
   const sink = await openSink(job.folder)

@@ -12,6 +12,8 @@ export interface Item {
   progress: number
   received: number
   total: number
+  /** True while YouTube refuses requests and the download waits. */
+  blocked: boolean
   error?: ErrorCode
   result?: ZipEntry
 }
@@ -63,7 +65,7 @@ export class DownloadQueue {
     this.reset()
     this.#settings = settings
     this.#zipName = zipName
-    const items = tracks.map((track): [string, Item] => [track.id, { track, state: 'waiting', progress: 0, received: 0, total: 0 }])
+    const items = tracks.map((track): [string, Item] => [track.id, { track, state: 'waiting', progress: 0, received: 0, total: 0, blocked: false }])
     this.#publish({ running: true, items: new Map(items) })
     void this.#fill()
   }
@@ -72,7 +74,7 @@ export class DownloadQueue {
   retry(): void {
     const items = new Map(this.#snapshot.items)
     for (const [id, item] of items) {
-      if (item.state === 'error') items.set(id, { ...item, state: 'waiting', progress: 0, received: 0, total: 0, error: undefined })
+      if (item.state === 'error') items.set(id, { ...item, state: 'waiting', progress: 0, received: 0, total: 0, blocked: false, error: undefined })
     }
     this.#publish({ running: true, items })
     void this.#fill()
@@ -131,8 +133,8 @@ export class DownloadQueue {
     }
     worker.onmessage = ({ data }: MessageEvent<JobMessage>) => {
       if (data.type === 'progress') {
-        const { received, total } = data
-        this.#progress.set(id, { received, total, progress: total ? Math.min(received / total, 1) : 0 })
+        const { received, total, blocked } = data
+        this.#progress.set(id, { received, total, blocked, progress: total ? Math.min(received / total, 1) : 0 })
         if (!this.#publishing) setTimeout(() => this.#publishProgress(), PUBLISH_MS)
         this.#publishing = true
       } else if (data.type === 'done') {

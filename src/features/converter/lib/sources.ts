@@ -11,6 +11,8 @@ const SEGMENTS_AT_ONCE = 6
 export interface Progress {
   received: number
   total: number
+  /** True while YouTube refuses requests and nothing arrives. */
+  blocked: boolean
 }
 
 /** Reads a YouTube file in parallel chunks, keeping only the latest ones in memory. */
@@ -38,8 +40,10 @@ export function rangedSource(id: string, { itag, size }: MediaFormat, progress: 
     const chunk = getBytes(
       (offset) => `/api/media?id=${id}&itag=${itag}&size=${size}&start=${start + offset}&end=${end}`,
       (count) => {
+        progress.blocked = false
         if (isNew) progress.received += count
       },
+      () => (progress.blocked = true),
     )
     // The reader reports the failure; this avoids a duplicate global error.
     chunk.catch(() => chunks.delete(index))

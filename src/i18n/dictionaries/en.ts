@@ -10,6 +10,7 @@ export const en = {
     legend: 'Platform',
     heading: 'Download from {platform}',
     placeholder: 'Paste a {platform} link',
+    busy: 'YouTube is busy. Trying again…',
     youtube: {
       about: 'Videos, Shorts and playlists in MP4 up to 4K, MP3 or M4A',
       note: 'Live, private and age-restricted videos can’t be downloaded.',

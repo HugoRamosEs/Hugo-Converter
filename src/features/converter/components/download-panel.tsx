@@ -39,9 +39,10 @@ export function DownloadPanel({ queue, items, running, format, count, onStart }:
   if (running) {
     const progress = list.reduce((sum, item) => sum + (item.state === 'error' ? 1 : item.progress), 0) / list.length
     const percent = Math.round(progress * 100)
-    const { received, total } = first!
+    const { received, total, blocked } = first!
     let status = text.preparing
     if (isPlaylist) status = fill(text.count, { done, total: list.length })
+    else if (blocked) status = t.platforms.busy
     else if (total > 1024 ** 2) status = fill(text.bytes, { received: formatBytes(received, locale), total: formatBytes(total, locale) })
     return (
       <div className="appear flex items-center gap-4">

@@ -21,7 +21,7 @@ export interface Job extends Settings {
 }
 
 export type JobMessage =
-  | { type: 'progress'; received: number; total: number }
+  | { type: 'progress'; received: number; total: number; blocked: boolean }
   | { type: 'done'; file: File; crc: number }
   | { type: 'error'; code: ErrorCode }
 

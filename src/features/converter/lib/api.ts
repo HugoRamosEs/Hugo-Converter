@@ -3,8 +3,8 @@ import { AppError, isErrorCode } from '../../../lib/errors.ts'
 const RETRIES = 3
 const STALL_MS = 20_000
 const OFFLINE_WAIT_MS = 60_000
-// A blocked request often works moments later, from another server.
-const BLOCKED_DELAYS_MS = [2000, 5000]
+// Blocks last seconds. With the server's own tries, these waits add up to about two minutes.
+const BLOCKED_DELAYS_MS = [2000, 4000, 6000, 8000, 10_000, 12_000, 15_000, 15_000, 15_000]
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -13,20 +13,33 @@ async function errorOf(response: Response): Promise<AppError> {
   return new AppError(isErrorCode(error) ? error : 'upstream')
 }
 
-export async function getJson<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
+const isBlocked = (error: unknown): boolean => error instanceof AppError && error.code === 'blocked'
+
+/** Repeats a request while YouTube blocks it, reporting every block. */
+async function outlastBlocks<T>(request: () => Promise<T>, onBlocked?: () => void, signal?: AbortSignal): Promise<T> {
+  for (const delay of BLOCKED_DELAYS_MS) {
+    try {
+      return await request()
+    } catch (error) {
+      if (!isBlocked(error)) throw error
+    }
+    onBlocked?.()
+    await wait(delay)
+    signal?.throwIfAborted()
+  }
+  return request()
+}
+
+export function getJson<T>(path: string, params: Record<string, string>, onBlocked?: () => void, signal?: AbortSignal): Promise<T> {
+  const request = async () => {
     const response = await fetch(`${path}?${new URLSearchParams(params)}`, { signal }).catch((error: unknown) => {
       if (signal?.aborted) throw error
       throw new AppError('network', { cause: error })
     })
-    if (response.ok) return (await response.json()) as T
-
-    const error = await errorOf(response)
-    const delay = BLOCKED_DELAYS_MS[attempt]
-    if (error.code !== 'blocked' || !delay) throw error
-    await wait(delay)
-    signal?.throwIfAborted()
+    if (!response.ok) throw await errorOf(response)
+    return (await response.json()) as T
   }
+  return outlastBlocks(request, onBlocked, signal)
 }
 
 // Phones drop the connection now and then, so an offline device waits before trying again.
@@ -63,7 +76,11 @@ async function readParts(url: string, onPart: (part: Uint8Array<ArrayBuffer>) =>
  * Downloads bytes, trying again after a failure or a stalled connection.
  * A link given as a function continues from the last byte instead of starting over.
  */
-export async function getBytes(link: string | ((offset: number) => string), onBytes: (count: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+export async function getBytes(
+  link: string | ((offset: number) => string),
+  onBytes: (count: number) => void,
+  onBlocked?: () => void,
+): Promise<Uint8Array<ArrayBuffer>> {
   let parts: Uint8Array<ArrayBuffer>[] = []
   let received = 0
   let failures = 0
@@ -76,7 +93,7 @@ export async function getBytes(link: string | ((offset: number) => string), onBy
   for (;;) {
     const start = received
     try {
-      await readParts(typeof link === 'string' ? link : link(start), keep)
+      await outlastBlocks(() => readParts(typeof link === 'string' ? link : link(start), keep), onBlocked)
       return concat(parts, received)
     } catch (error) {
       failures++
@@ -87,7 +104,7 @@ export async function getBytes(link: string | ((offset: number) => string), onBy
       } else if (received > start) {
         failures = 0
       }
-      if (failures === RETRIES) throw asAppError(error)
+      if (failures === RETRIES || isBlocked(error)) throw asAppError(error)
       await wait(500 * 2 ** failures)
       await backOnline()
     }

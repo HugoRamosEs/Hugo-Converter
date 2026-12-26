@@ -81,7 +81,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI and [Mediabunny](ht
 
 ## Limitations
 
-- **YouTube** sometimes blocks requests from servers. The app retries, but running it locally is more reliable.
+- **YouTube** sometimes blocks requests from servers. The app waits and retries for about two minutes, but running it locally is more reliable.
 - **Spotify** audio is protected, so the app downloads the same song from YouTube or SoundCloud. It may find another version.
 - **Spotify** playlists show only their first 100 songs.
 - Live, private, age-restricted and protected content can't be downloaded.

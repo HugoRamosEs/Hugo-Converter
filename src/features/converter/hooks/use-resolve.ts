@@ -4,7 +4,7 @@ import { parseLink } from '@/lib/links'
 import type { Resolved } from '@/lib/types'
 import { getJson } from '../lib/api'
 
-type State = { status: 'idle'; error?: ErrorCode } | { status: 'loading' } | { status: 'ready'; result: Resolved }
+type State = { status: 'idle'; error?: ErrorCode } | { status: 'loading'; blocked: boolean } | { status: 'ready'; result: Resolved }
 
 /** Looks up what a link contains. A new search cancels the previous one. */
 export function useResolve() {
@@ -25,9 +25,10 @@ export function useResolve() {
     const show = (next: State) => {
       if (!controller.signal.aborted) setState(next)
     }
-    show({ status: 'loading' })
+    show({ status: 'loading', blocked: false })
     try {
-      show({ status: 'ready', result: await getJson<Resolved>('/api/resolve', { url }, controller.signal) })
+      const onBlocked = () => show({ status: 'loading', blocked: true })
+      show({ status: 'ready', result: await getJson<Resolved>('/api/resolve', { url }, onBlocked, controller.signal) })
     } catch (error) {
       show({ status: 'idle', error: error instanceof AppError ? toErrorCode(error) : 'network' })
     }

@@ -111,7 +111,10 @@ export function Converter() {
         {!home && (
           <div className="mx-auto w-full max-w-5xl grow">
             {state.status === 'loading' ? (
-              <ResultSkeleton wide={source === 'youtube'} />
+              <>
+                <ResultSkeleton wide={source === 'youtube'} />
+                <output className="block pt-6 text-center font-medium sm:text-left">{state.blocked && t.platforms.busy}</output>
+              </>
             ) : (
               <Result result={state.result} queue={queue} items={items} running={running} onSearch={search} />
             )}

@@ -63,6 +63,7 @@ interface RowProps {
 
 function Row({ track, item, checked, locked, onToggle }: Readonly<RowProps>) {
   const { t } = useI18n()
+  const waiting = item?.state === 'active' && item.blocked && t.platforms.busy
   const note = track.unavailable ? t.result.unavailable : item?.error && t.errors[item.error]
   return (
     <label className={`flex items-center gap-3 rounded-box px-3 py-2 sm:gap-4 ${track.unavailable || (locked && !item) ? 'opacity-60' : ''} ${locked ? '' : 'cursor-pointer press hover:bg-base-content/6'}`}>
@@ -82,7 +83,7 @@ function Row({ track, item, checked, locked, onToggle }: Readonly<RowProps>) {
       </span>
       <span className="min-w-0 grow">
         <span className={`block truncate font-semibold ${item?.state === 'active' ? 'text-brand' : ''}`}>{track.title || t.result.untitled}</span>
-        <span className={`block text-sm ${item?.error ? 'text-error' : 'text-base-content/75 truncate'}`}>{note || track.artist}</span>
+        <span className={`block text-sm ${item?.error ? 'text-error' : 'text-base-content/75 truncate'}`}>{note || waiting || track.artist}</span>
       </span>
       {track.duration > 0 && <span className="text-base-content/75 text-sm tabular-nums">{formatDuration(track.duration)}</span>}
     </label>

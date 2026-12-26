@@ -42,6 +42,8 @@ const WEB: Client = { userAgent: 'Mozilla/5.0', context: { clientName: 'WEB', cl
 
 // Blocks are random and short, so waiting between tries works much better than insisting.
 const RETRY_DELAYS_MS = [0, 700, 1800]
+// Statuses YouTube uses when it receives too many requests.
+const REFUSED = new Set<unknown>([403, 429])
 const MAX_PLAYLIST_TRACKS = 1000
 const ONLY_VIDEOS = 'EgIQAQ=='
 
@@ -84,6 +86,8 @@ function innertube<T>(endpoint: string, client: Client, body: object, visitorDat
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': client.userAgent },
     body: JSON.stringify({ context: { client: { ...client.context, hl: 'en', visitorData } }, ...body }),
+  }).catch((error: AppError) => {
+    throw REFUSED.has(error.cause) ? new AppError('blocked', { cause: error.cause }) : error
   })
 }
 
