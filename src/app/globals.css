@@ -162,6 +162,48 @@
     opacity: 0.4;
     cursor: default;
   }
+  /* Opens under its button. Browsers without anchors use the fixed corner of the header. */
+  .language-button {
+    anchor-name: --language;
+  }
+  .language-list {
+    position: absolute;
+    inset: 3.75rem 1rem auto auto;
+    min-width: 11rem;
+    padding: 0.375rem;
+    border-radius: 1rem;
+    background: light-dark(#ffffff, #242424);
+    color: var(--color-base-content);
+    box-shadow:
+      0 0 0 1px rgb(127 127 127 / 0.2),
+      0 12px 32px rgb(0 0 0 / 0.25);
+    transform-origin: top right;
+    opacity: 0;
+    scale: 0.92;
+    transition:
+      opacity 150ms,
+      scale 200ms var(--ease-out),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+  .language-list:popover-open {
+    opacity: 1;
+    scale: 1;
+  }
+  @starting-style {
+    .language-list:popover-open {
+      opacity: 0;
+      scale: 0.92;
+    }
+  }
+  @supports (position-area: bottom span-left) {
+    .language-list {
+      inset: auto;
+      margin-top: 0.375rem;
+      position-anchor: --language;
+      position-area: bottom span-left;
+    }
+  }
   .press {
     transition:
       background-color 120ms,
@@ -277,6 +319,9 @@
 @media (prefers-reduced-motion: reduce) {
   .press:active:not(:disabled) {
     scale: none;
+  }
+  .language-list {
+    transition-property: opacity, display, overlay;
   }
   .rise,
   .pop,

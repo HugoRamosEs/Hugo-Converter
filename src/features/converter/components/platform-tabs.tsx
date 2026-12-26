@@ -1,9 +1,7 @@
-import { BRANDS, BrandIcon } from '@/components/brand-icon'
+import { BRANDS, BrandIcon, SOURCES } from '@/components/brand-icon'
 import { Segmented } from '@/components/segmented'
 import { useI18n } from '@/i18n/provider'
 import type { Source } from '@/lib/types'
-
-const SOURCES = Object.keys(BRANDS) as Source[]
 
 interface Props {
   value: Source

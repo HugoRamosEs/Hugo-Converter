@@ -11,6 +11,7 @@ import { useResolve } from '../hooks/use-resolve'
 import { LinkForm } from './link-form'
 import { PlatformHero } from './platform-hero'
 import { PlatformTabs } from './platform-tabs'
+import { PlatformText } from './platform-text'
 import { Result } from './result'
 import { ResultSkeleton } from './result-skeleton'
 
@@ -103,7 +104,7 @@ export function Converter() {
           </div>
           {home && (
             <p key={`${source}-note`} className="rise text-base-content/75 max-w-md text-sm text-balance [--i:4]">
-              {t.platforms[source].note}
+              <PlatformText source={source} textOf={(option) => t.platforms[option].note} />
             </p>
           )}
         </div>
@@ -116,7 +117,7 @@ export function Converter() {
             )}
           </div>
         )}
-        <p className="text-base-content/75 py-4 text-center text-xs tabular-nums">v{process.env.NEXT_PUBLIC_VERSION}</p>
+        <p className="text-base-content/75 py-4 text-right text-xs tabular-nums">{process.env.NEXT_PUBLIC_VERSION}</p>
       </main>
     </>
   )

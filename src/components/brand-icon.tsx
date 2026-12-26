@@ -16,6 +16,8 @@ export const BRANDS = {
   spotify: { name: 'Spotify', color: '#1ed760' },
 } satisfies Record<Source, { name: string; color: string }>
 
+export const SOURCES = Object.keys(BRANDS) as Source[]
+
 export function BrandIcon({ source, className }: Readonly<{ source: Source; className?: string }>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
