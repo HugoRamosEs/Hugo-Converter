@@ -1,16 +1,22 @@
 version: 2
+
+# One monthly pull request with every update. GitHub reads this file from main only.
+multi-ecosystem-groups:
+  dependencies:
+    target-branch: develop
+    schedule:
+      interval: monthly
+
 updates:
   - package-ecosystem: npm
     directory: /
-    target-branch: develop
-    schedule:
-      interval: monthly
-    groups:
-      dependencies:
-        patterns: ['*']
-        update-types: [minor, patch]
+    patterns: ['*']
+    multi-ecosystem-group: dependencies
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet, so the lint step fails.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
-    schedule:
-      interval: monthly
+    patterns: ['*']
+    multi-ecosystem-group: dependencies
