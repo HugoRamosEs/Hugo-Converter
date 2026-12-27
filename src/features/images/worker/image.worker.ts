@@ -4,6 +4,7 @@ import { encodeBmp, encodeIco } from '../lib/containers.ts'
 import { canvasOf, decode, shrink, squareOf } from '../lib/decode.ts'
 import { editedSize, frameOf, isEdited, type Edits, type Size } from '../lib/edits.ts'
 import { encodeAvif, encodeJpeg, encodePng, encodeWebp } from '../lib/encode.ts'
+import { repackJpeg } from '../lib/jpeg.ts'
 import { cutOut, MASK_SIDE } from '../lib/matte.ts'
 import { hasTransparency, iconSizes, MIME, targetSize, type Settings } from '../lib/output.ts'
 import type { ConvertTask, Converted, ImageResult, ImageTask, Opened, OpenTask } from '../lib/tasks.ts'
@@ -29,10 +30,12 @@ async function convert({ source, original, edits, mask, settings }: ConvertTask)
   const target = targetSize(editedSize(edits, bitmap), settings)
   const untouched = !isEdited(edits) && target.width === bitmap.width && target.height === bitmap.height
 
-  // A PNG with no changes is rewritten from its own bytes, which keeps its colours exact.
-  if (format === 'png' && sameFormat && untouched) {
+  // A file with no changes is rewritten from its own bytes, which keeps its colours exact.
+  const repack = sameFormat && untouched ? repackerOf(settings) : undefined
+  if (repack) {
     bitmap.close()
-    return { file: smallest(original, await encodePng(new Uint8Array(await original.arrayBuffer()), target.width * target.height), MIME.png) }
+    const data = await repack(new Uint8Array(await original.arrayBuffer()), target.width * target.height)
+    return { file: data ? smallest(original, data, MIME[format]) : original }
   }
 
   const drawn = draw(bitmap, edits, mask, !hasTransparency(format))
@@ -43,6 +46,14 @@ async function convert({ source, original, edits, mask, settings }: ConvertTask)
   if (format === 'bmp') return { file: encodeBmp(image) }
   const data = await encode(image, settings)
   return { file: untouched && sameFormat ? smallest(original, data, MIME[format]) : new Blob([data], { type: MIME[format] }) }
+}
+
+type Repacker = (data: Uint8Array, pixels: number) => Uint8Array<ArrayBuffer> | undefined | Promise<Uint8Array<ArrayBuffer>>
+
+/** Formats that can take less space without decoding the picture, so nothing is lost. */
+function repackerOf({ format, quality }: Settings): Repacker | undefined {
+  if (format === 'png') return encodePng
+  return MIME[format] === MIME.jpg && quality === 'best' ? repackJpeg : undefined
 }
 
 /** A file that is already well compressed could grow, so the original wins. */

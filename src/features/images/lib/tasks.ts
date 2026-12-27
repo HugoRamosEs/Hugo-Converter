@@ -29,10 +29,9 @@ export interface Converted {
 export type ImageTask = OpenTask | ConvertTask
 export type ImageResult = Opened | Converted
 
-/** Finds the subject of a picture. */
+/** Finds the subject of a picture. With no picture, it only gets ready. */
 export interface CutoutTask {
-  source: Blob
-  preview: Blob
+  picture?: { source: Blob; preview: Blob }
   /** Phones use the smaller model, which needs less memory. */
   gpu: boolean
 }

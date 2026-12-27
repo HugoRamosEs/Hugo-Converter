@@ -1,4 +1,4 @@
-import type { ImageFormat } from './output.ts'
+import { FORMATS, MIME, type ImageFormat } from './output.ts'
 
 const VECTOR_SIDE = 1024
 
@@ -9,8 +9,17 @@ const isHeic = ({ name, type }: File): boolean => /hei[cf]/.test(type) || /\.hei
 
 export const isImage = (file: File): boolean => file.type.startsWith('image/') || isHeic(file)
 
-/** Photos go to JPG and everything else to PNG, which loses nothing. */
-export const suggestedFormat = (file: File): ImageFormat => (file.type === 'image/jpeg' || isHeic(file) ? 'jpg' : 'png')
+/** Format closest to the one the picture already has. */
+export function ownFormat(file: File): ImageFormat {
+  if (isHeic(file)) return 'jpg'
+  return FORMATS.find((format) => MIME[format] === file.type) ?? 'png'
+}
+
+/** The usual change: photos of a phone to JPG, PNG to WebP and everything else to PNG, which loses nothing. */
+export function suggestedFormat(file: File): ImageFormat {
+  if (isHeic(file)) return 'jpg'
+  return file.type === MIME.png ? 'webp' : 'png'
+}
 
 /** Vectors and icons can only be drawn by the page itself, so they become a PNG before the workers read them. */
 export async function toReadable(file: File): Promise<Blob> {

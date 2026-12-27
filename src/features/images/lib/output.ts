@@ -18,7 +18,7 @@ export interface Settings {
   keepRatio: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { format: 'png', quality: 'balanced', resize: 'original', percent: 50, keepRatio: true }
+export const DEFAULT_SETTINGS: Settings = { format: 'png', quality: 'best', resize: 'original', percent: 50, keepRatio: true }
 
 /** Largest side that every encoder accepts. */
 export const MAX_SIDE = 16_383
@@ -38,6 +38,9 @@ export const labelOf = (format: ImageFormat): string => (format === 'webp' ? 'We
 
 /** Formats that lose detail to save space, so their quality can be chosen. */
 export const isLossy = (format: ImageFormat): boolean => ['jpg', 'jpeg', 'webp', 'avif'].includes(format)
+
+/** True when the file will have the same pixels as the picture. A JPG only can when it comes from another JPG. */
+export const isLossless = ({ format, quality }: Settings): boolean => quality === 'best' && ['webp', 'avif'].includes(format)
 
 export const hasTransparency = (format: ImageFormat): boolean => !['jpg', 'jpeg', 'bmp'].includes(format)
 

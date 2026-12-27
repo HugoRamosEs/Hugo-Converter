@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import decodeJpeg, { init as startDecoder } from '@jsquash/jpeg/decode.js'
+import encodeJpeg, { init as startEncoder } from '@jsquash/jpeg/encode.js'
 import { encodeBmp, encodeIco } from '../src/features/images/lib/containers.ts'
 import { centredCrop, dragCrop, editedSize, flip, isEdited, NO_EDITS, turn, type Rect } from '../src/features/images/lib/edits.ts'
+import { repackJpeg } from '../src/features/images/lib/jpeg.ts'
 import { cutOut, MASK_SIDE } from '../src/features/images/lib/matte.ts'
 import { DEFAULT_SETTINGS, iconSizes, outputName, targetSize } from '../src/features/images/lib/output.ts'
+import { ownFormat, suggestedFormat } from '../src/features/images/lib/readable.ts'
 
 const SIZE = { width: 400, height: 200 }
 
@@ -44,6 +49,12 @@ test('finds the size that was asked for', () => {
   assert.equal(outputName('photo.of.me.HEIC', 'jpg'), 'photo.of.me.jpg')
 })
 
+test('chooses a format from the file', () => {
+  const file = (name: string, type = '') => new File([], name, { type })
+  assert.deepEqual([file('a.jpg', 'image/jpeg'), file('a.webp', 'image/webp'), file('a.svg', 'image/svg+xml'), file('a.HEIC')].map(ownFormat), ['jpg', 'webp', 'png', 'jpg'])
+  assert.deepEqual([file('a.jpg', 'image/jpeg'), file('a.png', 'image/png'), file('a.webp', 'image/webp'), file('a.HEIC')].map(suggestedFormat), ['png', 'webp', 'png', 'jpg'])
+})
+
 test('writes an icon whose entries point at each image', async () => {
   const images = [
     { size: 16, png: Uint8Array.of(1, 2, 3) },
@@ -77,4 +88,22 @@ test('removes the background and its colour from the edges', () => {
   const pixel = (x: number) => [...picture.data.subarray((32 * 64 + x) * 4, (32 * 64 + x) * 4 + 4)]
   assert.deepEqual(pixel(4), [255, 0, 0, 255])
   assert.equal(pixel(60)[3], 0)
+})
+
+test('packs a JPG in less space without changing a pixel', async () => {
+  const codec = async (name: string) => WebAssembly.compile(await readFile(new URL(`../node_modules/@jsquash/jpeg/codec/${name}.wasm`, import.meta.url)))
+  await Promise.all([startEncoder(await codec('enc/mozjpeg_enc')), startDecoder(await codec('dec/mozjpeg_dec'))])
+  const [width, height] = [67, 43]
+  const data = Uint8ClampedArray.from({ length: width * height * 4 }, (_, index) => (index % 4 === 3 ? 255 : (index * index) % 251))
+  const image = { data, width, height, colorSpace: 'srgb' } as ImageData
+  const baseline = { baseline: true, progressive: false, optimize_coding: false, auto_subsample: false }
+  for (const chroma_subsample of [1, 2]) {
+    const file = new Uint8Array(await encodeJpeg(image, { ...baseline, chroma_subsample }))
+    const packed = repackJpeg(file)!
+    assert.ok(packed.length < file.length)
+    assert.deepEqual((await decodeJpeg(packed.buffer)).data, (await decodeJpeg(file.buffer)).data)
+    assert.equal(repackJpeg(packed), undefined)
+    assert.equal(repackJpeg(file.subarray(0, file.length / 2)), undefined)
+    assert.equal(repackJpeg(Uint8Array.from([...file, 0xff, 0xd8])), undefined)
+  }
 })

@@ -2,9 +2,9 @@ import type { AVIFModule } from '@jsquash/avif/codec/enc/avif_enc.js'
 import { AppError } from '../../../lib/errors.ts'
 import type { Quality } from './output.ts'
 
-const JPEG_QUALITY: Record<Quality, number> = { best: 95, balanced: 82, small: 60 }
+const JPEG_QUALITY: Record<Quality, number> = { best: 98, balanced: 82, small: 60 }
 const WEBP_QUALITY: Record<Quality, number> = { best: 100, balanced: 82, small: 60 }
-const AVIF_QUALITY: Record<Quality, number> = { best: 85, balanced: 62, small: 42 }
+const AVIF_QUALITY: Record<Quality, number> = { best: 100, balanced: 62, small: 42 }
 
 let avif: Promise<AVIFModule> | undefined
 
@@ -15,9 +15,10 @@ function loadAvif(): Promise<AVIFModule> {
 }
 
 // Each encoder is loaded the first time it is needed.
+/** A JPG always loses something, so the best quality keeps at least all the colour detail. */
 export async function encodeJpeg(image: ImageData, quality: Quality): Promise<ArrayBuffer> {
   const { default: encode } = await import('@jsquash/jpeg/encode.js')
-  return encode(image, { quality: JPEG_QUALITY[quality] })
+  return encode(image, { quality: JPEG_QUALITY[quality], ...(quality === 'best' && { auto_subsample: false, chroma_subsample: 1 }) })
 }
 
 /** The best quality keeps every pixel as it was. */
@@ -26,9 +27,11 @@ export async function encodeWebp(image: ImageData, quality: Quality): Promise<Ar
   return encode(image, { quality: WEBP_QUALITY[quality], lossless: quality === 'best' ? 1 : 0 })
 }
 
+/** The best quality keeps every pixel as it was. */
 export async function encodeAvif({ data, width, height }: ImageData, quality: Quality): Promise<ArrayBuffer> {
   const [encoder, { defaultOptions }] = await Promise.all([loadAvif(), import('@jsquash/avif/meta.js')])
-  const result = encoder.encode(new Uint8Array(data.buffer), width, height, { ...defaultOptions, quality: AVIF_QUALITY[quality], speed: 8 })
+  const options = { ...defaultOptions, quality: AVIF_QUALITY[quality], speed: 8, ...(quality === 'best' && { lossless: true, subsample: 3 }) }
+  const result = encoder.encode(new Uint8Array(data.buffer), width, height, options)
   if (!result) throw new AppError('memory')
   return result.buffer as ArrayBuffer
 }

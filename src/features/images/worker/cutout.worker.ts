@@ -17,16 +17,17 @@ interface Model {
 
 let model: Promise<Model> | undefined
 
-serve<CutoutTask, Cutout>(async ({ source, preview, gpu }, onProgress) => {
+serve<CutoutTask, Cutout | undefined>(async ({ picture, gpu }, onProgress) => {
   model ??= loadModel(gpu, onProgress)
   const { find } = await model.catch((error: unknown) => {
     model = undefined
     throw error
   })
-  const { bitmap } = await decode(source)
+  if (!picture) return undefined
+  const { bitmap } = await decode(picture.source)
   const mask = await find(squareOf(bitmap, MASK_SIDE))
   bitmap.close()
-  return { mask, preview: await cutPreview(preview, mask) }
+  return { mask, preview: await cutPreview(picture.preview, mask) }
 })
 
 async function cutPreview(preview: Blob, mask: Uint8Array): Promise<Blob> {
