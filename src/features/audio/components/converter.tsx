@@ -1,18 +1,23 @@
 'use client'
 
 import { useEffect, useEffectEvent, useState } from 'react'
+import { BRANDS, BrandIcon, SOURCES } from '@/components/brand-icon'
+import { Field, Start, type Mode } from '@/components/start'
 import { useI18n } from '@/i18n/provider'
+import { fill } from '@/i18n/text'
 import { extractLink, parseLink } from '@/lib/links'
 import type { Source } from '@/lib/types'
 import { useDownloads } from '../hooks/use-downloads'
-import { useGlide } from '../hooks/use-glide'
 import { useResolve } from '../hooks/use-resolve'
 import { LinkForm } from './link-form'
-import { PlatformHero } from './platform-hero'
-import { PlatformTabs } from './platform-tabs'
-import { PlatformText } from './platform-text'
 import { Result } from './result'
 import { ResultSkeleton } from './result-skeleton'
+
+const SCENES: Record<Source, Pick<Mode<Source>, 'from' | 'to'>> = {
+  youtube: { from: { label: 'YouTube', art: 'youtube' }, to: { label: 'MP4', art: 'video' } },
+  soundcloud: { from: { label: 'SoundCloud', art: 'soundcloud' }, to: { label: 'MP3', art: 'wave' } },
+  spotify: { from: { label: 'Spotify', art: 'spotify' }, to: { label: 'M4A', art: 'wave' } },
+}
 
 export function Converter() {
   const { t } = useI18n()
@@ -76,44 +81,45 @@ export function Converter() {
   }, [source])
 
   const home = state.status === 'idle'
-  const form = useGlide<HTMLDivElement>(home)
+  const form = (
+    <LinkForm
+      source={source}
+      value={link}
+      onChange={change}
+      onSearch={search}
+      onClear={start}
+      loading={state.status === 'loading'}
+      disabled={running}
+      error={home ? state.error : undefined}
+    />
+  )
+  const modes = SOURCES.map((value) => ({
+    ...SCENES[value],
+    value,
+    label: BRANDS[value].name,
+    icon: <BrandIcon source={value} className="size-5" />,
+    heading: fill(t.platforms.heading, { platform: BRANDS[value].name }),
+    about: t.platforms[value].about,
+  }))
 
   return (
     <>
-      <div className="mx-auto mt-3 w-full max-w-lg sm:mt-5">
-        <PlatformTabs value={source} onChange={choose} disabled={running} />
-      </div>
-      <div className={`mx-auto flex w-full max-w-2xl flex-col items-center text-center ${home ? 'my-auto gap-6 py-8 sm:gap-8 short:gap-4 short:py-4' : 'py-5 sm:py-6'}`}>
-        {home && <PlatformHero key={source} source={source} />}
-        <div ref={form} className="relative z-10 w-full">
-          <LinkForm
-            source={source}
-            value={link}
-            onChange={change}
-            onSearch={search}
-            onClear={start}
-            loading={state.status === 'loading'}
-            disabled={running}
-            error={home ? state.error : undefined}
-          />
-        </div>
-        {home && (
-          <p key={`${source}-note`} className="rise text-base-content/75 w-full text-sm text-pretty [--i:4]">
-            <PlatformText source={source} textOf={(option) => t.platforms[option].note} />
-          </p>
-        )}
-      </div>
-      {!home && (
-        <div className="mx-auto w-full max-w-5xl grow">
+      <Field size={home ? 'full' : 'band'} />
+      {home ? (
+        <Start name="platform" legend={t.platforms.legend} modes={modes} value={source} onChange={choose} note={t.platforms[source].note}>
+          {form}
+        </Start>
+      ) : (
+        <>
+          <div className="flex h-(--band) shrink-0 items-center px-4 sm:px-6">
+            <div className="w-full max-w-2xl">{form}</div>
+          </div>
           {state.status === 'loading' ? (
-            <>
-              <ResultSkeleton wide={source === 'youtube'} />
-              <output className="block pt-6 text-center font-medium sm:text-left">{state.blocked && t.platforms.busy}</output>
-            </>
+            <ResultSkeleton wide={source === 'youtube'} status={state.blocked ? t.platforms.busy : undefined} />
           ) : (
             <Result result={state.result} queue={queue} items={items} running={running} onSearch={search} />
           )}
-        </div>
+        </>
       )}
     </>
   )

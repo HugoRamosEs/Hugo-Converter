@@ -12,13 +12,13 @@ export function Cover({ src, wide, className = '' }: Readonly<Props>) {
   const [failed, setFailed] = useState<string>()
   if (!src || src === failed) {
     return (
-      <span className={`bg-base-300 text-base-content/60 grid shrink-0 place-items-center ${className}`}>
+      <span className={`bg-sunken text-muted grid shrink-0 place-items-center ${className}`}>
         <Music className="size-2/5 max-h-12" aria-hidden="true" />
       </span>
     )
   }
   return (
-    <span className={`bg-base-300 shrink-0 overflow-hidden ${className}`}>
+    <span className={`bg-sunken shrink-0 overflow-hidden ${className}`}>
       <img
         src={src}
         alt=""

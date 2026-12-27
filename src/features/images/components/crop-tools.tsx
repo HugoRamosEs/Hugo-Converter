@@ -37,11 +37,11 @@ export function CropTools({ draft, ratio, size, onRatio, onChange, onCancel, onD
   }
 
   return (
-    <div className="card-surface appear flex flex-col gap-3 p-3">
+    <div className="bg-paper border-line appear flex flex-col gap-3 border-y p-3 lg:order-first lg:border-t-0 lg:px-5">
       <fieldset className="strip -mx-3 -my-1 flex gap-2 px-3 py-1">
         <legend className="sr-only">{text.ratio}</legend>
         {RATIOS.map((option) => (
-          <label key={option} className="choice press shrink-0 grow px-3.5 text-sm">
+          <label key={option} className="choice press shrink-0 grow px-3.5">
             <input type="radio" name="ratio" value={option} checked={option === ratio} onChange={() => choose(option)} className="sr-only" />
             {option === 'free' || option === 'original' ? text[option] : option}
           </label>
@@ -50,15 +50,15 @@ export function CropTools({ draft, ratio, size, onRatio, onChange, onCancel, onD
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <label className="flex min-w-52 grow items-center gap-3 text-sm font-semibold">
           {text.tilt}
-          <input type="range" min={-45} max={45} step={0.5} value={draft.tilt} onChange={(event) => onChange({ ...draft, tilt: Number(event.target.value) })} className="range range-primary range-sm grow" />
+          <input type="range" min={-45} max={45} step={0.5} value={draft.tilt} onChange={(event) => onChange({ ...draft, tilt: Number(event.target.value) })} className="slider grow" />
           <output className="w-11 text-right tabular-nums">{fill(text.degrees, { value: draft.tilt })}</output>
         </label>
         <div className="flex grow gap-2 *:grow sm:grow-0">
-          <button type="button" onClick={onCancel} className="btn press">
+          <button type="button" onClick={onCancel} className="button press">
             <X className="size-4" aria-hidden="true" />
             {text.cancel}
           </button>
-          <button type="button" onClick={onDone} className="btn btn-primary press">
+          <button type="button" onClick={onDone} className="button button-primary press">
             <Check className="size-4" aria-hidden="true" />
             {text.done}
           </button>

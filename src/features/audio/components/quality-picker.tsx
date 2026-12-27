@@ -40,34 +40,28 @@ export function QualityPicker({ source, settings, heights, disabled, onChange }:
         }
 
   return (
-    <>
-      <Segmented
-        name="format"
-        legend={text.format}
-        options={formats.map((value) => ({ value, label: value.toUpperCase() }))}
-        value={format}
-        onChange={(value) => onChange({ format: value })}
-        disabled={disabled}
-      />
-      <select
-        name="quality"
-        aria-label={text.quality}
-        title={text[format]}
-        className="select press h-12 w-full cursor-pointer pl-5 text-base font-semibold sm:w-60"
-        disabled={disabled || format === 'm4a'}
-        value={select.value}
-        onChange={(event) => select.change(Number(event.target.value))}
-      >
-        {format === 'm4a' ? (
-          <option value={select.value}>{text.best}</option>
-        ) : (
-          select.options.map((option) => (
-            <option key={option} value={option}>
-              {select.label(option)}
-            </option>
-          ))
-        )}
-      </select>
-    </>
+    <fieldset disabled={disabled} className="flex flex-col gap-6 p-4 transition-opacity disabled:opacity-60 sm:p-6">
+      <div className="flex flex-col gap-3">
+        <p className="font-bold" aria-hidden="true">
+          {text.format}
+        </p>
+        <Segmented name="format" legend={text.format} options={formats.map((value) => ({ value, label: value.toUpperCase() }))} value={format} onChange={(value) => onChange({ format: value })} />
+        <p className="text-muted text-sm">{text[format]}</p>
+      </div>
+      <label className="flex flex-col gap-3">
+        <span className="font-bold">{text.quality}</span>
+        <select name="quality" className="input font-medium" disabled={format === 'm4a'} value={select.value} onChange={(event) => select.change(Number(event.target.value))}>
+          {format === 'm4a' ? (
+            <option value={select.value}>{text.best}</option>
+          ) : (
+            select.options.map((option) => (
+              <option key={option} value={option}>
+                {select.label(option)}
+              </option>
+            ))
+          )}
+        </select>
+      </label>
+    </fieldset>
   )
 }

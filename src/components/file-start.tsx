@@ -1,12 +1,14 @@
 import { FolderOpen, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/i18n/provider'
 import { FileButton } from './file-button'
-import { FileSheet } from './file-sheet'
+import { Start, type Mode } from './start'
 
-interface Props {
-  text: { heading: string; about: string; choose: string; hint: string }
-  /** Three formats, drawn as sheets that spread out when files are dragged over. */
-  sheets: readonly [string, string, string]
+interface Props<T extends string> {
+  name: string
+  text: { choose: string; hint: string }
+  modes: readonly Mode<T>[]
+  value: T
+  onChange: (value: T) => void
   accept: string
   dragging: boolean
   error?: string
@@ -14,31 +16,24 @@ interface Props {
 }
 
 /** First screen of the tools that work with files. */
-export function FileStart({ text, sheets, accept, dragging, error, onFiles }: Readonly<Props>) {
+export function FileStart<T extends string>({ name, text, modes, value, onChange, accept, dragging, error, onFiles }: Readonly<Props<T>>) {
   const { t } = useI18n()
+  const note = (
+    <p className="flex items-start gap-2">
+      <ShieldCheck className="text-brand-ink size-5 shrink-0" aria-hidden="true" />
+      {t.files.private}
+    </p>
+  )
   return (
-    <div className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center gap-6 py-6 text-center short:py-3">
-      <div data-dragging={dragging || undefined} className="drop-area flex w-full flex-col items-center px-5 py-10 sm:px-10 sm:py-14 short:py-6">
-        <div className="sheets pop" aria-hidden="true">
-          {sheets.map((label) => (
-            <FileSheet key={label} label={label} />
-          ))}
-        </div>
-        <h1 className="mt-7 text-[min(1.875rem,7.5vw)] leading-tight font-extrabold tracking-tight text-balance sm:mt-9 sm:text-[2.75rem] short:mt-3 short:text-2xl">{text.heading}</h1>
-        <p className="text-base-content/80 mt-3 text-base text-balance sm:text-lg short:mt-1">{text.about}</p>
-        <FileButton accept={accept} onFiles={onFiles} className="btn btn-primary press mt-7 h-14 px-8 text-base shadow-lg shadow-black/15 sm:mt-8 short:mt-4">
-          <FolderOpen className="size-5" aria-hidden="true" />
-          {text.choose}
-        </FileButton>
-        <p className="text-base-content/75 mt-4 text-sm pointer-coarse:hidden">{dragging ? t.files.drop : text.hint}</p>
-        <p role="alert" className="text-error mt-3 font-medium empty:hidden">
-          {error}
-        </p>
-      </div>
-      <p className="text-base-content/80 text-sm text-balance">
-        <ShieldCheck className="text-brand mr-2 inline size-5 align-[-0.3em]" aria-hidden="true" />
-        {t.files.private}
+    <Start name={name} legend={t.files.modes} modes={modes} value={value} onChange={onChange} dragging={dragging} note={note}>
+      <FileButton accept={accept} onFiles={onFiles} className="button button-primary button-large press max-sm:w-full">
+        <FolderOpen className="size-5" aria-hidden="true" />
+        {text.choose}
+      </FileButton>
+      <p className="text-muted mt-4 text-sm pointer-coarse:hidden">{dragging ? t.files.drop : text.hint}</p>
+      <p role="alert" className="text-danger mt-3 font-medium empty:hidden">
+        {error}
       </p>
-    </div>
+    </Start>
   )
 }

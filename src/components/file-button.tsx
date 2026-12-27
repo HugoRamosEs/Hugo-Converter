@@ -10,7 +10,7 @@ interface Props {
 /** Button that opens the file picker of the device. */
 export function FileButton({ accept, onFiles, className, children }: Readonly<Props>) {
   return (
-    <label className={`has-focus-visible:outline-base-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${className}`}>
+    <label className={`has-focus-visible:outline-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${className}`}>
       <input
         type="file"
         multiple

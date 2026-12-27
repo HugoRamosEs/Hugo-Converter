@@ -27,12 +27,12 @@ export function TrackList({ tracks, items, selected, onSelect, locked }: Readonl
   }
 
   return (
-    <div className="-mx-3">
+    <div className="max-lg:order-2 px-2 pb-4 sm:px-4 lg:px-7">
       {!locked && (
-        <label className="press hover:bg-base-content/6 flex h-12 cursor-pointer items-center gap-4 rounded-box px-3 font-semibold">
+        <label className="hoverable flex h-12 items-center gap-4 rounded-lg px-2 font-semibold">
           <input
             type="checkbox"
-            className="checkbox checkbox-primary"
+            className="checkbox"
             checked={all}
             ref={(input) => {
               if (input) input.indeterminate = !all && selected.size > 0
@@ -44,7 +44,7 @@ export function TrackList({ tracks, items, selected, onSelect, locked }: Readonl
       )}
       <ul>
         {tracks.map((track, index) => (
-          <li key={`${track.id}-${index}`} className="row" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
+          <li key={`${track.id}-${index}`} className="row">
             <Row track={track} item={items.get(track.id)} checked={selected.has(track.id)} locked={locked} onToggle={() => toggle(track.id)} />
           </li>
         ))}
@@ -66,13 +66,13 @@ function Row({ track, item, checked, locked, onToggle }: Readonly<RowProps>) {
   const waiting = item?.state === 'active' && item.blocked && t.platforms.busy
   const note = track.unavailable ? t.result.unavailable : item?.error && t.errors[item.error]
   return (
-    <label className={`flex items-center gap-3 rounded-box px-3 py-2 sm:gap-4 ${track.unavailable || (locked && !item) ? 'opacity-60' : ''} ${locked ? '' : 'cursor-pointer press hover:bg-base-content/6'}`}>
+    <label className={`flex items-center gap-3 rounded-lg px-2 py-2 sm:gap-4 ${track.unavailable || (locked && !item) ? 'opacity-60' : ''} ${locked ? 'cursor-default' : 'hoverable'}`}>
       {locked ? (
-        <span className="grid size-6 shrink-0 place-items-center">
+        <span className="grid size-5 shrink-0 place-items-center">
           <RowState item={item} />
         </span>
       ) : (
-        <input type="checkbox" className="checkbox checkbox-primary" checked={checked} disabled={track.unavailable} onChange={onToggle} />
+        <input type="checkbox" className="checkbox" checked={checked} disabled={track.unavailable} onChange={onToggle} />
       )}
       <span className="relative size-13 shrink-0 overflow-hidden rounded-md">
         <Cover src={track.cover} className="size-full" />
@@ -82,18 +82,18 @@ function Row({ track, item, checked, locked, onToggle }: Readonly<RowProps>) {
         )}
       </span>
       <span className="min-w-0 grow">
-        <span className={`block truncate font-semibold ${item?.state === 'active' ? 'text-brand' : ''}`}>{track.title || t.result.untitled}</span>
-        <span className={`block text-sm ${item?.error ? 'text-error' : 'text-base-content/75 truncate'}`}>{note || waiting || track.artist}</span>
+        <span className={`block truncate font-semibold ${item?.state === 'active' ? 'text-brand-ink' : ''}`}>{track.title || t.result.untitled}</span>
+        <span className={`block text-sm ${item?.error ? 'text-danger' : 'text-muted truncate'}`}>{note || waiting || track.artist}</span>
       </span>
-      {track.duration > 0 && <span className="text-base-content/75 text-sm tabular-nums">{formatDuration(track.duration)}</span>}
+      {track.duration > 0 && <span className="text-muted text-sm tabular-nums">{formatDuration(track.duration)}</span>}
     </label>
   )
 }
 
 function RowState({ item }: Readonly<{ item?: Item }>) {
   const { t } = useI18n()
-  if (item?.state === 'done') return <CircleCheck className="pop fill-success text-base-100 size-6" aria-label={t.download.done} />
-  if (item?.state === 'error') return <TriangleAlert className="pop text-error size-5" aria-label={t.download.error} />
+  if (item?.state === 'done') return <CircleCheck className="pop fill-success text-desk size-6" aria-label={t.download.done} />
+  if (item?.state === 'error') return <TriangleAlert className="pop text-danger size-5" aria-label={t.download.error} />
   if (item?.state !== 'active') return null
   return (
     <span className="playing" role="img" aria-label={t.download.active}>

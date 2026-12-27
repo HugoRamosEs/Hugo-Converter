@@ -22,7 +22,7 @@ export function ToolNav({ current, className }: Readonly<{ current: Tool; classN
       {TOOLS.map((tool) => {
         const Icon = ICONS[tool]
         return (
-          <a key={tool} href={pathOf(locale, tool)} aria-current={tool === current ? 'page' : undefined} onClick={(event) => open(event, tool)} className="tool-link press">
+          <a key={tool} href={pathOf(locale, tool)} aria-current={tool === current ? 'page' : undefined} onClick={(event) => open(event, tool)} className="tool-link">
             <Icon aria-hidden="true" />
             <span>{t.tools[tool].name}</span>
           </a>

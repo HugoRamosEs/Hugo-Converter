@@ -22,10 +22,10 @@ export function Toolbar({ edits, disabled, onChange, onCrop }: Readonly<Props>) 
     { label: text.reset, Icon: Undo2, run: () => onChange(NO_EDITS), unavailable: !isEdited(edits) },
   ]
   return (
-    <div className="card-surface strip flex p-1.5 lg:justify-center">
+    <div className="bg-paper border-line strip flex border-t p-1.5 lg:order-first lg:gap-1 lg:border-t-0 lg:border-b lg:px-4">
       {actions.map(({ label, Icon, run, pressed, unavailable }) => (
         <button key={label} type="button" onClick={run} disabled={disabled || unavailable} aria-pressed={pressed} className="tool-button press">
-          <Icon className="size-5.5" aria-hidden="true" />
+          <Icon className="size-5 shrink-0" aria-hidden="true" />
           {label}
         </button>
       ))}

@@ -24,7 +24,7 @@ export function DownloadPanel({ queue, items, running, format, count, onStart }:
 
   if (!list.length) {
     return (
-      <button type="button" disabled={count === 0} onClick={onStart} className="btn btn-primary press h-14 w-full px-8 text-base shadow-lg shadow-black/20 sm:w-auto">
+      <button type="button" disabled={count === 0} onClick={onStart} className="button button-primary button-large press w-full">
         <Download className="size-5" aria-hidden="true" />
         {count === undefined ? fill(text.one, { format: format.toUpperCase() }) : plural(text.many, count)}
       </button>
@@ -53,21 +53,21 @@ export function DownloadPanel({ queue, items, running, format, count, onStart }:
   if (nothing) status = isPlaylist ? text.failed : t.errors[first!.error!]
   else if (failed) status = fill(text.partial, { done, failed })
   return (
-    <div className="appear flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="appear flex flex-col gap-3">
       <TaskDone status={status} result={result}>
         {failed > 0 && (
-          <button type="button" onClick={() => queue.retry()} className="btn btn-primary press">
+          <button type="button" onClick={() => queue.retry()} className="button button-primary press">
             <RotateCcw className="size-4" aria-hidden="true" />
             {text.retry}
           </button>
         )}
         {done > 0 && (
-          <button type="button" onClick={() => queue.save()} className="btn press">
+          <button type="button" onClick={() => queue.save()} className="button press">
             <Save className="size-4" aria-hidden="true" />
             {text.saveAgain}
           </button>
         )}
-        <button type="button" onClick={() => queue.reset()} className="btn btn-ghost press">
+        <button type="button" onClick={() => queue.reset()} className="button button-plain press">
           {text.change}
         </button>
       </TaskDone>

@@ -27,7 +27,7 @@ export function PasswordField({ label, value, invalid, onChange }: Readonly<Prop
           autoCapitalize="off"
           spellCheck={false}
           onChange={(event) => onChange(event.target.value)}
-          className="text-field pr-12 aria-invalid:border-error"
+          className="input pr-12"
         />
         <button type="button" onClick={() => setVisible(!visible)} aria-label={action} title={action} className="icon-button absolute top-0 right-0">
           <Icon className="size-5" aria-hidden="true" />

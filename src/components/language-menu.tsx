@@ -23,10 +23,10 @@ export function LanguageMenu() {
               popoverTarget={LIST}
               popoverTargetAction="hide"
               onClick={() => void changeLocale(option)}
-              className="press hover:bg-base-content/8 text-base-content/75 aria-current:text-base-content flex h-11 w-full cursor-pointer items-center justify-between gap-6 rounded-lg px-3 font-semibold"
+              className="press hoverable text-muted aria-current:text-ink flex h-11 w-full items-center justify-between gap-6 rounded-md px-3 font-semibold"
             >
               {NAMES[option]}
-              <Check className={`text-brand size-5 ${option === locale ? '' : 'invisible'}`} aria-hidden="true" />
+              <Check className={`text-brand-ink size-5 ${option === locale ? '' : 'invisible'}`} aria-hidden="true" />
             </button>
           </li>
         ))}

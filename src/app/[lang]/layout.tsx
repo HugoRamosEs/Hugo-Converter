@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { Figtree } from 'next/font/google'
+import { Mona_Sans } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { isLocale, LOCALES } from '@/i18n/locales'
 import { START_SCRIPT } from '@/lib/theme'
 import '../globals.css'
 
-const font = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
+const font = Mona_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--font-body', display: 'swap' })
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
 const siteUrl = new URL(host ? `https://${host}` : 'http://localhost:3000')
@@ -35,7 +35,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
   return (
     // The start script and the tools change these attributes before and after hydration.
     <html lang={lang} data-tool="audio" data-source="youtube" className={font.variable} suppressHydrationWarning>
-      <body className="bg-shell text-base-content font-sans antialiased">
+      <body className="bg-desk text-ink font-sans antialiased">
         <script dangerouslySetInnerHTML={{ __html: START_SCRIPT }} />
         {children}
       </body>

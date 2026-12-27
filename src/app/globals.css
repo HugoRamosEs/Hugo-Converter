@@ -1,50 +1,27 @@
 @import 'tailwindcss';
 
-@plugin 'daisyui' {
-  themes: false;
-}
-
-/* One theme for both modes: light-dark() follows the active color scheme. */
-@plugin 'daisyui/theme' {
-  name: 'hugo';
-  default: true;
-  color-scheme: light dark;
-  --color-base-100: light-dark(#ffffff, #121212);
-  --color-base-200: light-dark(#f2f2f2, #242424);
-  --color-base-300: light-dark(#dcdcdc, #3a3a3a);
-  --color-base-content: light-dark(#0f0f0f, #ffffff);
-  --color-primary: var(--brand);
-  --color-primary-content: var(--on-brand);
-  --color-secondary: light-dark(#5c5c5c, #b0b0b0);
-  --color-secondary-content: light-dark(#ffffff, #121212);
-  --color-accent: var(--brand);
-  --color-accent-content: var(--on-brand);
-  --color-neutral: #1a1a1a;
-  --color-neutral-content: #ffffff;
-  --color-info: light-dark(#1d6fb8, #7fbdf0);
-  --color-info-content: light-dark(#ffffff, #1a1a1a);
-  --color-success: light-dark(#14753f, #5fd693);
-  --color-success-content: light-dark(#ffffff, #1a1a1a);
-  --color-warning: #f2b134;
-  --color-warning-content: #1a1a1a;
-  --color-error: light-dark(#b3152f, #ff97a3);
-  --color-error-content: light-dark(#ffffff, #1a1a1a);
-  --radius-selector: 0.375rem;
-  --radius-field: 2rem;
-  --radius-box: 0.75rem;
-  --size-selector: 0.25rem;
-  --size-field: 0.275rem;
-  --border: 1px;
-  --depth: 0;
-  --noise: 0;
-}
-
 @theme inline {
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --color-shell: light-dark(#f0f0f0, #000000);
-  --color-thumb: light-dark(#ffffff, #3a3a3a);
+  /* Surfaces, from the back to the front. light-dark() follows the active color scheme. */
+  --color-desk: light-dark(#eef0f3, #17191e);
+  --color-paper: light-dark(#ffffff, #212429);
+  --color-sunken: light-dark(#e6e9ee, #16181c);
+  --color-raised: light-dark(#ffffff, #3b404a);
+  --color-ink: light-dark(#16181d, #f2f4f7);
+  --color-muted: light-dark(#555b66, #a9b0bc);
+  --color-line: light-dark(#d5d9e0, #3a3f48);
+  /* Edge of the controls, dark enough to find them. */
+  --color-edge: light-dark(#7f8794, #7d8592);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   /* Brand colour with enough contrast to be read as text. */
-  --color-brand: light-dark(color-mix(in oklab, var(--brand) 62%, #000), color-mix(in oklab, var(--brand) 75%, #fff));
+  --color-brand-ink: light-dark(color-mix(in oklab, var(--brand) 62%, #000), color-mix(in oklab, var(--brand) 70%, #fff));
+  --color-tint: light-dark(color-mix(in oklab, var(--brand) 10%, #fff), color-mix(in oklab, var(--brand) 20%, #1b1d22));
+  --color-field: light-dark(var(--brand), color-mix(in oklab, var(--brand) 42%, #0d0e12));
+  --color-on-field: light-dark(var(--on-brand), #ffffff);
+  --color-danger: light-dark(#b3152f, #ff97a3);
+  --color-success: light-dark(#14753f, #5fd693);
+  --color-notice: light-dark(#fff0cc, #4a3a10);
   --ease-spring: linear(0, 0.24 9%, 0.77 26%, 0.95 35%, 1.03 45%, 1.035 55%, 1.01 75%, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -59,18 +36,6 @@
     &:where(:root:not([data-theme]) *) {
       @slot;
     }
-  }
-}
-
-/* Hides what is under a floating button, so it never sits on top of text. */
-@utility fade-under {
-  &::before {
-    position: absolute;
-    z-index: -1;
-    inset: -2.5rem -100vw calc(-0.5rem - var(--bar));
-    background: linear-gradient(transparent, var(--stage) 3rem);
-    content: '';
-    pointer-events: none;
   }
 }
 
@@ -98,10 +63,16 @@
   :root {
     --brand: #e6002e;
     --on-brand: #ffffff;
+    --header: 4rem;
+    /* Part of the field that stays behind the link once there is a result. */
+    --band: 6rem;
     /* Space kept free at the bottom of the screen. */
-    --bar: max(env(safe-area-inset-bottom), 0.5rem);
+    --bar: env(safe-area-inset-bottom);
     /* Grows a little on large monitors and never goes below the reader's own size. */
     font-size: clamp(100%, 0.75rem + 0.28vw, 137.5%);
+    color-scheme: light dark;
+    accent-color: var(--brand);
+    scrollbar-color: var(--color-edge) transparent;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -126,7 +97,14 @@
   }
   @media (width < 48rem) and (height >= 30rem) {
     :root {
+      --header: 3.5rem;
       --bar: calc(3.75rem + env(safe-area-inset-bottom));
+    }
+  }
+  @media (height < 30rem) {
+    :root {
+      --header: 3.25rem;
+      --band: 4.5rem;
     }
   }
   :root[data-theme='light'] {
@@ -136,6 +114,11 @@
     color-scheme: dark;
   }
 
+  h1,
+  h2 {
+    font-stretch: 118%;
+    text-wrap: balance;
+  }
   button,
   a,
   label,
@@ -144,52 +127,58 @@
   }
   button,
   label {
+    cursor: pointer;
     user-select: none;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Main panel, with a light tone of the tool's colour. */
-  .stage {
-    overflow-x: clip;
-    --stage: light-dark(color-mix(in oklab, var(--brand) 7%, var(--color-base-100)), color-mix(in oklab, var(--brand) 11%, var(--color-base-100)));
-    background: var(--stage);
-  }
-  .card-surface {
-    border-radius: 1.25rem;
-    background: light-dark(#ffffff, #1c1c1c);
-    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
-  }
+  /* Links to the tools. */
   .tool-link {
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+    color: var(--color-muted);
+    transition: color 150ms;
   }
   .tool-link[aria-current] {
-    color: var(--color-base-content);
+    color: var(--color-ink);
   }
   .tool-link svg {
     width: 1.375rem;
     height: 1.375rem;
   }
-  .tool-link[aria-current] svg {
-    color: var(--color-brand);
-  }
   .tool-tabs {
     display: flex;
-    gap: 0.25rem;
-    justify-content: center;
+    align-self: stretch;
   }
   .tool-tabs .tool-link {
-    gap: 0.5rem;
-    height: 2.75rem;
-    padding-inline: 1.125rem;
-    border-radius: 999px;
+    position: relative;
+    padding-inline: 1rem;
   }
-  .tool-tabs .tool-link[aria-current] {
-    background: light-dark(color-mix(in oklab, var(--brand) 14%, #ffffff), color-mix(in oklab, var(--brand) 32%, #121212));
+  .tool-tabs .tool-link svg {
+    display: none;
+  }
+  .tool-tabs .tool-link::after {
+    position: absolute;
+    inset: auto 1rem 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--brand);
+    content: '';
+    transform: scaleX(0);
+    transition: transform 250ms var(--ease-out);
+  }
+  .tool-tabs .tool-link[aria-current]::after {
+    transform: none;
   }
   .tool-bar {
     position: fixed;
@@ -200,92 +189,381 @@
     grid-auto-flow: column;
     height: var(--bar);
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--color-shell);
-    box-shadow: 0 -1px rgb(127 127 127 / 0.25);
+    border-top: 1px solid var(--color-line);
+    background: var(--color-paper);
   }
   .tool-bar .tool-link {
     flex-direction: column;
     gap: 0.125rem;
     font-size: 0.75rem;
   }
-  .tool-bar .tool-link svg {
-    box-sizing: content-box;
-    padding: 0.1875rem 1rem;
-    border-radius: 999px;
-    transition: background-color 200ms;
-  }
   .tool-bar .tool-link[aria-current] svg {
-    background: light-dark(color-mix(in oklab, var(--brand) 16%, #ffffff), color-mix(in oklab, var(--brand) 38%, #121212));
+    color: var(--color-brand-ink);
   }
 
-  /* Sheet of paper with a folded corner. */
-  .sheet {
-    --fold: 26%;
-    position: relative;
-    display: grid;
-    aspect-ratio: 3 / 4;
-    container-type: inline-size;
-    place-items: end start;
-    border-radius: 9%;
-    background: var(--color-primary);
-    color: var(--color-primary-content);
-    clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% calc(var(--fold) * 0.75), 100% 100%, 0 100%);
-  }
-  .sheet::before {
+  /* Colour behind the start card. It leaves upwards when the work begins. */
+  .field {
     position: absolute;
-    top: 0;
-    right: 0;
-    width: var(--fold);
-    height: calc(var(--fold) * 0.75);
-    border-bottom-left-radius: 30%;
-    background: rgb(255 255 255 / 0.4);
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 64%;
+    background: var(--color-field);
+    transition: transform 450ms var(--ease-out);
+  }
+  .field[data-size='band'] {
+    height: 34rem;
+    transform: translateY(calc(var(--band) - 100%));
+  }
+  .field[data-size='none'] {
+    height: 34rem;
+    transform: translateY(-101%);
+  }
+
+  /* Index tabs on top of the start card, like the ones of a folder. */
+  .index-tabs {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    padding-inline: 1.5rem;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 3rem;
+  }
+  .index-tab {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+    align-items: center;
+    height: 3rem;
+    padding-inline: 1.125rem;
+    border-radius: 0.875rem 0.875rem 0 0;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-on-field);
+    transition: background-color 150ms;
+  }
+  .index-tab:has(:checked) {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .index-tab:has(:checked)::before,
+  .index-tab:has(:checked)::after {
+    position: absolute;
+    bottom: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: radial-gradient(circle at 0 0, transparent 0.72rem, var(--color-paper) 0.75rem);
     content: '';
   }
-  .sheet > span {
-    padding: 11cqi;
-    font-size: 25cqi;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.02em;
+  .index-tab:has(:checked)::before {
+    right: 100%;
   }
-  .sheets {
-    display: flex;
-    justify-content: center;
+  .index-tab:has(:checked)::after {
+    left: 100%;
+    transform: scaleX(-1);
   }
-  .sheets .sheet {
-    width: clamp(4.5rem, 20vw, 7rem);
+  .index-tab:has(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+  }
+  .start-card {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background: var(--color-paper);
+    box-shadow: 0 1px 2px rgb(16 20 30 / 0.12), 0 18px 40px -18px rgb(16 20 30 / 0.35);
+  }
+
+  /* A sheet that changes its format while a line scans it. */
+  .scene {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    place-items: center;
+    background: var(--color-tint);
+  }
+  .scene-sheet {
+    position: relative;
+    width: min(62%, 17rem);
+    aspect-ratio: 4 / 5;
+    transform: rotate(-4deg);
     transition: transform 350ms var(--ease-spring);
   }
-  .sheets .sheet:nth-child(1) {
-    background: color-mix(in oklab, var(--brand) 72%, #ffffff);
-    transform: translate(26%, 6%) rotate(-9deg);
+  .scene-sheet > * {
+    position: absolute;
+    inset: 0;
   }
-  .sheets .sheet:nth-child(2) {
-    z-index: 1;
+  .scene-after,
+  .scene-line {
+    transition: 1000ms var(--ease-in-out) 350ms;
+    transition-property: clip-path, transform;
   }
-  .sheets .sheet:nth-child(3) {
-    background: color-mix(in oklab, var(--brand) 72%, #000000);
-    place-items: end;
-    transform: translate(-26%, 6%) rotate(9deg);
+  /* Without a starting shape the browser would not animate it. */
+  .scene-after {
+    clip-path: inset(0);
   }
-  .drop-area {
-    border: 2px dashed transparent;
-    border-radius: 1.75rem;
-    background: light-dark(#ffffff, #1c1c1c);
-    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+  .scene-line {
+    inset: 0 -9%;
+    border-bottom: 3px solid var(--color-ink);
+    clip-path: inset(0 0 -3px);
+    opacity: 0;
+    animation: scan 1000ms 350ms;
+  }
+  @starting-style {
+    .scene-after {
+      clip-path: inset(0 0 100%);
+    }
+    .scene-line {
+      transform: translateY(-100%);
+    }
+  }
+  .start-card[data-dragging]::after {
+    position: absolute;
+    inset: 0.75rem;
+    border: 3px dashed var(--color-brand-ink);
+    border-radius: 0.75rem;
+    content: '';
+    pointer-events: none;
+  }
+  .start-card[data-dragging] .scene-sheet {
+    transform: rotate(0deg) scale(1.05);
+  }
+  .start-card[data-dragging] .scene-after {
+    clip-path: inset(0 0 100%);
+    transition: clip-path 300ms var(--ease-out);
+  }
+
+  /* Files on the left and their settings on the right. On small screens they go one below the other. */
+  .workspace {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--color-desk);
+  }
+  .workspace-side {
+    background: var(--color-paper);
+    border-block: 1px solid var(--color-line);
+  }
+  .workspace-action {
+    position: sticky;
+    z-index: 10;
+    bottom: var(--bar);
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-paper);
+  }
+  @media (width >= 64rem) and (height >= 30rem) {
+    .workspace {
+      display: grid;
+      flex: none;
+      grid-template: 'main side' minmax(0, 1fr) 'main action' auto / minmax(0, 1fr) 23.5rem;
+      height: calc(100dvh - var(--header) - var(--above, 0px));
+      min-height: 32rem;
+    }
+    .workspace-main {
+      grid-area: main;
+      overflow-y: auto;
+    }
+    .workspace-side {
+      grid-area: side;
+      overflow-y: auto;
+      border-block: 0;
+      border-left: 1px solid var(--color-line);
+      animation: dock 300ms var(--ease-out);
+    }
+    .workspace-action {
+      position: static;
+      grid-area: action;
+      padding: 1rem 1.25rem 1.25rem;
+      border-left: 1px solid var(--color-line);
+    }
+  }
+
+  .button {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border-radius: 0.625rem;
+    font-weight: 600;
+    background: var(--color-sunken);
+  }
+  .button-primary {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .button-plain {
+    background: none;
+  }
+  .button-large {
+    min-height: 3.5rem;
+    padding-inline: 1.75rem;
+    border-radius: 0.75rem;
+    font-size: 1.0625rem;
+  }
+  .button:disabled {
+    opacity: 0.45;
+  }
+  @media (height < 30rem) {
+    .workspace-action {
+      padding-block: 0.5rem;
+    }
+    .button-large {
+      min-height: 2.75rem;
+    }
+  }
+  .icon-button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 0.625rem;
+  }
+  .icon-button:disabled {
+    opacity: 0.4;
+  }
+
+  .input {
+    width: 100%;
+    height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    background: var(--color-paper);
     transition: border-color 150ms;
   }
-  .drop-area[data-dragging] {
-    border-color: var(--color-brand);
+  .input:is(:focus-visible, :has(input:focus-visible)) {
+    border-color: var(--color-ink);
+    outline: 1px solid var(--color-ink);
+    outline-offset: 0;
   }
-  .drop-area[data-dragging] .sheet:nth-child(1) {
-    transform: translate(4%, 4%) rotate(-14deg);
+  .input[aria-invalid='true'] {
+    border-color: var(--color-danger);
   }
-  .drop-area[data-dragging] .sheet:nth-child(2) {
-    transform: translateY(-8%);
+  select.input {
+    padding-right: 2.5rem;
+    appearance: none;
+    background: var(--color-paper)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8592' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1.25rem;
   }
-  .drop-area[data-dragging] .sheet:nth-child(3) {
-    transform: translate(-4%, 4%) rotate(14deg);
+  select.input:disabled {
+    opacity: 0.6;
+  }
+  .slider {
+    min-width: 0;
+    height: 2rem;
+    appearance: none;
+    cursor: pointer;
+    background: linear-gradient(var(--color-edge) 0 0) center / 100% 3px no-repeat;
+  }
+  .slider::-webkit-slider-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+    appearance: none;
+    border: 3px solid var(--color-paper);
+    border-radius: 999px;
+    background: var(--brand);
+    box-shadow: 0 0 0 1px var(--color-edge);
+  }
+  .slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 3px solid var(--color-paper);
+    border-radius: 999px;
+    background: var(--brand);
+    box-shadow: 0 0 0 1px var(--color-edge);
+  }
+  .checkbox {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 3rem;
+    height: 1.75rem;
+    appearance: none;
+    cursor: pointer;
+    border-radius: 999px;
+    background: var(--color-edge);
+    transition: background-color 200ms;
+  }
+  .switch::before {
+    position: absolute;
+    inset: 0.1875rem auto auto 0.1875rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    content: '';
+    transition: transform 200ms var(--ease-out);
+  }
+  .switch:checked {
+    background: var(--brand);
+  }
+  .switch:checked::before {
+    transform: translateX(1.25rem);
+  }
+
+  /* One choice among a few, with a thumb that slides to the active one. */
+  .segmented {
+    position: relative;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: 2.75rem;
+    padding: 0.1875rem;
+    border-radius: 0.625rem;
+    background: var(--color-sunken);
+  }
+  .segmented > label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    transition: color 150ms;
+  }
+  .segmented > label:has(:checked) {
+    color: var(--color-ink);
+  }
+  .segmented > label:has(:focus-visible) {
+    outline: 2px solid var(--color-ink);
+  }
+  .segmented-thumb {
+    height: 100%;
+    border-radius: 0.5rem;
+    background: var(--color-raised);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+    transition: transform 250ms var(--ease-out);
+  }
+  .choice {
+    display: grid;
+    min-height: 2.75rem;
+    place-items: center;
+    border-radius: 0.625rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    background: var(--color-sunken);
+  }
+  .choice:has(:checked) {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .choice:has(:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 
   /* Row that scrolls sideways. A cut item already shows that there is more. */
@@ -297,24 +575,7 @@
 
   /* Squares behind a picture, seen through its transparent areas. */
   .checker {
-    background: repeating-conic-gradient(light-dark(#ffffff, #2b2b2b) 0 25%, light-dark(#dedede, #3d3d3d) 0 50%) 0 0 / 1.25rem 1.25rem;
-  }
-  .choice {
-    display: grid;
-    min-height: 2.75rem;
-    cursor: pointer;
-    place-items: center;
-    border-radius: 0.75rem;
-    font-weight: 600;
-    background: color-mix(in oklab, var(--color-base-content) 7%, transparent);
-  }
-  .choice:has(:checked) {
-    background: var(--color-primary);
-    color: var(--color-primary-content);
-  }
-  .choice:has(:focus-visible) {
-    outline: 2px solid var(--color-base-content);
-    outline-offset: 2px;
+    background: repeating-conic-gradient(light-dark(#ffffff, #2f333b) 0 25%, light-dark(#d9dde3, #444a55) 0 50%) 0 0 / 1.25rem 1.25rem;
   }
   .tool-button {
     display: flex;
@@ -323,36 +584,39 @@
     gap: 0.25rem;
     align-items: center;
     min-width: 4.25rem;
-    max-width: 7rem;
-    padding: 0.5rem 0.375rem;
-    cursor: pointer;
-    border-radius: 0.875rem;
+    padding: 0.5rem 0.5rem 0.375rem;
+    border-radius: 0.625rem;
     font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
   }
-  .tool-button:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
-  }
   .tool-button:disabled {
     opacity: 0.4;
-    cursor: default;
   }
   .tool-button[aria-pressed='true'] {
-    background: var(--color-primary);
-    color: var(--color-primary-content);
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  @media (width >= 64rem) {
+    .tool-button {
+      flex: none;
+      flex-direction: row;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+    }
   }
   .thumb {
     display: grid;
-    width: 4.5rem;
-    height: 4.5rem;
+    width: 4.25rem;
+    height: 4.25rem;
     overflow: hidden;
-    cursor: pointer;
-    border-radius: 0.75rem;
+    border-radius: 0.5rem;
   }
   .thumb[aria-current='true'] {
-    outline: 3px solid var(--color-brand);
-    outline-offset: 1px;
+    outline: 3px solid var(--color-brand-ink);
+    outline-offset: 2px;
   }
   .thumb-close {
     position: absolute;
@@ -361,12 +625,11 @@
     display: grid;
     width: 1.5rem;
     height: 1.5rem;
-    cursor: pointer;
     place-items: center;
     border-radius: 999px;
-    background: var(--color-neutral);
-    color: var(--color-neutral-content);
-    box-shadow: 0 0 0 2px var(--stage);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    box-shadow: 0 0 0 2px var(--color-paper);
   }
   /* The finger gets a larger target than the circle it sees. */
   .thumb-close::after {
@@ -374,6 +637,7 @@
     inset: -0.5rem;
     content: '';
   }
+
   /* White frame with lines at each third. */
   .crop-grid {
     border: 1.5px solid #ffffff;
@@ -423,66 +687,29 @@
   .crop-handle:is([data-handle='nw'], [data-handle='se']) {
     cursor: nwse-resize;
   }
-  .text-field {
-    width: 100%;
-    height: 2.75rem;
-    padding-inline: 0.875rem;
-    border: 1px solid light-dark(#8c8c8c, #6e6e6e);
-    border-radius: 0.75rem;
-    font-size: 1rem;
-    background: var(--color-base-100);
-  }
-  .field {
-    border-color: light-dark(#8c8c8c, #6e6e6e);
-    background: var(--color-base-100);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-    transition: border-color 150ms;
-  }
-  .player-bar {
-    border-radius: 1rem;
-    background: light-dark(#ffffff, #242424);
-    box-shadow:
-      0 0 0 1px rgb(127 127 127 / 0.2),
-      0 12px 32px rgb(0 0 0 / 0.25);
-  }
-  .icon-button {
-    display: grid;
-    width: 2.75rem;
-    height: 2.75rem;
-    cursor: pointer;
-    place-items: center;
-    border-radius: 999px;
-  }
-  .icon-button:hover:not(:disabled) {
-    background-color: color-mix(in oklab, currentColor 10%, transparent);
-  }
-  .icon-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
+
   /* Opens under its button. Browsers without anchors use the fixed corner of the header. */
   .language-button {
     anchor-name: --language;
   }
   .language-list {
     position: absolute;
-    inset: 3.75rem 1rem auto auto;
+    inset: calc(var(--header) + 0.25rem) 1rem auto auto;
     min-width: 11rem;
     padding: 0.375rem;
-    border-radius: 1rem;
-    background: light-dark(#ffffff, #242424);
-    color: var(--color-base-content);
-    box-shadow:
-      0 0 0 1px rgb(127 127 127 / 0.2),
-      0 12px 32px rgb(0 0 0 / 0.25);
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    box-shadow: 0 12px 32px rgb(16 20 30 / 0.22);
     transform-origin: top right;
     opacity: 0;
-    scale: 0.92;
+    scale: 0.96;
     transition:
       opacity 150ms,
-      scale 200ms var(--ease-out),
-      display 200ms allow-discrete,
-      overlay 200ms allow-discrete;
+      scale 180ms var(--ease-out),
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
   }
   .language-list:popover-open {
     opacity: 1;
@@ -491,17 +718,18 @@
   @starting-style {
     .language-list:popover-open {
       opacity: 0;
-      scale: 0.92;
+      scale: 0.96;
     }
   }
   @supports (position-area: bottom span-left) {
     .language-list {
       inset: auto;
-      margin-top: 0.375rem;
+      margin-top: 0.25rem;
       position-anchor: --language;
       position-area: bottom span-left;
     }
   }
+
   .press {
     transition:
       background-color 120ms,
@@ -509,20 +737,47 @@
       color 120ms,
       opacity 120ms,
       filter 120ms,
-      scale 300ms var(--ease-spring);
+      scale 160ms var(--ease-out);
   }
   .press:active:not(:disabled) {
-    scale: 0.96;
+    scale: 0.97;
   }
+  /* Touch screens keep the hover after a tap, so only a real pointer gets it. */
+  @media (hover: hover) and (pointer: fine) {
+    .tool-link:hover {
+      color: var(--color-ink);
+    }
+    .index-tab:hover:not(:has(:checked)) {
+      background: color-mix(in oklab, var(--color-on-field) 14%, transparent);
+    }
+    .segmented > label:hover {
+      color: var(--color-ink);
+    }
+    :is(.button, .choice, .icon-button, .tool-button, .hoverable):hover:not(:disabled, .button-primary, [aria-pressed='true'], :has(:checked)) {
+      background-color: color-mix(in oklab, currentColor 12%, transparent);
+    }
+    .button-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+  }
+
   .appear {
-    animation: appear 250ms var(--ease-out);
-  }
-  /* Blocks enter one after another; --i is their turn. */
-  .rise {
-    animation: rise 500ms calc(var(--i, 0) * 45ms) var(--ease-out) backwards;
+    animation: appear 200ms var(--ease-out);
   }
   .pop {
-    animation: pop 500ms var(--ease-spring) backwards;
+    animation: pop 350ms var(--ease-spring) backwards;
+  }
+  .spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: spin 600ms linear infinite;
+  }
+  .placeholder-block {
+    background: color-mix(in oklab, var(--color-ink) 12%, transparent);
+    animation: breathe 1s ease-in-out infinite alternate;
   }
   /* Bars of a music player, for the tracks being downloaded. */
   .playing {
@@ -535,7 +790,7 @@
     width: 4px;
     height: 100%;
     border-radius: 1px;
-    background: var(--color-brand);
+    background: var(--color-brand-ink);
     transform-origin: bottom;
     animation: bounce 600ms ease-in-out infinite alternate;
   }
@@ -544,13 +799,6 @@
   }
   .playing i:nth-child(3) {
     animation-delay: -150ms;
-  }
-  .placeholder-block {
-    background: color-mix(in oklab, var(--color-base-content) 14%, transparent);
-    animation: breathe 1s ease-in-out infinite alternate;
-  }
-  .btn:not(.btn-primary, .btn-ghost) {
-    --btn-color: var(--color-base-200);
   }
 
   /* The arrow of the logo keeps crossing while the app works. */
@@ -562,7 +810,6 @@
   .row {
     content-visibility: auto;
     contain-intrinsic-size: auto 4.25rem;
-    animation: rise 400ms calc(var(--i) * 30ms + 200ms) var(--ease-out) backwards;
   }
 }
 
@@ -571,16 +818,27 @@
     opacity: 0;
   }
 }
-@keyframes rise {
+@keyframes dock {
   from {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateX(1.5rem);
   }
 }
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.9);
+  }
+}
+@keyframes scan {
+  0%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
   }
 }
 @keyframes bounce {
@@ -621,11 +879,19 @@
   .language-list {
     transition-property: opacity, display, overlay;
   }
-  .rise,
-  .pop,
-  .row {
+  .field,
+  .segmented-thumb,
+  .scene-sheet,
+  .scene-after,
+  .tool-tabs .tool-link::after,
+  .switch::before {
+    transition: none;
+  }
+  .workspace-side,
+  .pop {
     animation-name: appear;
   }
+  .scene-line,
   .playing i {
     animation: none;
   }

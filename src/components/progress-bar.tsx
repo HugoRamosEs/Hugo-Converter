@@ -13,7 +13,7 @@ export function ProgressBar({ value, label, valueText, className }: Readonly<Pro
     <span className={`block overflow-hidden ${className}`}>
       <progress className="sr-only" value={value} aria-label={label} aria-valuetext={valueText} />
       <span
-        className="bg-primary block h-full rounded-[inherit] transition-transform duration-300 ease-linear"
+        className="bg-brand block h-full rounded-[inherit] transition-transform duration-300 ease-linear"
         style={{ transform: `translateX(${value * 100 - 100}%)` }}
         aria-hidden="true"
       />

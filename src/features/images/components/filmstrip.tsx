@@ -1,4 +1,4 @@
-import { CopyCheck, Plus, TriangleAlert, X } from 'lucide-react'
+import { CopyCheck, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { FileButton } from '@/components/file-button'
 import { useI18n } from '@/i18n/provider'
 import { fill } from '@/i18n/text'
@@ -13,21 +13,22 @@ interface Props {
   onSelect: (id: string) => void
   onRemove: (id: string) => void
   onAdd: (files: File[]) => void
+  onClear: () => void
   onApplyAll: () => void
 }
 
 /** Every picture that was added. */
-export function Filmstrip({ pictures, activeId, disabled, onSelect, onRemove, onAdd, onApplyAll }: Readonly<Props>) {
+export function Filmstrip({ pictures, activeId, disabled, onSelect, onRemove, onAdd, onClear, onApplyAll }: Readonly<Props>) {
   const { t } = useI18n()
   const active = pictures.find(({ id }) => id === activeId)
   return (
-    <div className="flex flex-col gap-2">
-      <ul aria-label={t.images.list} className="strip -mx-1 flex gap-2.5 px-1 py-1.5">
+    <div className="bg-paper border-line flex items-center gap-3 border-t px-3 py-2 lg:px-5">
+      <ul aria-label={t.images.list} className="strip flex min-w-0 gap-3 px-1 py-2">
         {pictures.map(({ id, file, opened, cutout, edits, error }) => (
           <li key={id} className="appear relative shrink-0">
             <button type="button" onClick={() => onSelect(id)} aria-label={file.name} aria-current={id === activeId} title={file.name} className="thumb press checker">
               {opened && <img src={edits.cutout && cutout ? cutout.url : opened.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
-              {error && <TriangleAlert className="text-error m-auto size-6" aria-hidden="true" />}
+              {error && <TriangleAlert className="text-danger m-auto size-6" aria-hidden="true" />}
             </button>
             {!disabled && (
               <button type="button" onClick={() => onRemove(id)} aria-label={fill(t.files.remove, { name: file.name })} title={fill(t.files.remove, { name: file.name })} className="thumb-close press">
@@ -37,18 +38,21 @@ export function Filmstrip({ pictures, activeId, disabled, onSelect, onRemove, on
           </li>
         ))}
         {!disabled && (
-          <li className="shrink-0">
-            <FileButton accept={ACCEPTED} onFiles={onAdd} className="choice press size-18 text-xs">
+          <li className="flex shrink-0 gap-1">
+            <FileButton accept={ACCEPTED} onFiles={onAdd} className="choice press size-17 text-xs">
               <span className="flex flex-col items-center gap-1 text-center leading-tight">
                 <Plus className="size-5" aria-hidden="true" />
                 {t.files.add}
               </span>
             </FileButton>
+            <button type="button" onClick={onClear} aria-label={t.files.clear} title={t.files.clear} className="icon-button press self-center">
+              <Trash2 className="size-5" aria-hidden="true" />
+            </button>
           </li>
         )}
       </ul>
       {pictures.length > 1 && active && isEdited(active.edits) && !disabled && (
-        <button type="button" onClick={onApplyAll} className="btn btn-ghost btn-sm press appear self-start text-sm">
+        <button type="button" onClick={onApplyAll} className="button press appear ml-auto shrink-0 text-sm max-sm:max-w-32">
           <CopyCheck className="size-4" aria-hidden="true" />
           {t.images.applyAll}
         </button>

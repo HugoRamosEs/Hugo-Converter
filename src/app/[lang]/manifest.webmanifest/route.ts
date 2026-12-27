@@ -22,8 +22,8 @@ export async function GET(_request: Request, { params }: RouteContext<'/[lang]/m
     description,
     lang,
     display: 'standalone',
-    background_color: '#f0f0f0',
-    theme_color: '#f0f0f0',
+    background_color: '#eef0f3',
+    theme_color: '#ffffff',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

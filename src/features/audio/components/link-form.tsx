@@ -60,47 +60,47 @@ export function LinkForm({ source, value, onChange, onSearch, onClear, loading, 
       <label htmlFor="link" className="sr-only">
         {t.form.label}
       </label>
-      <div className="field has-[input:focus-visible]:border-base-content flex h-14 items-center rounded-full border p-1 sm:h-15">
-          <input
-            ref={input}
-            id="link"
-            name="link"
-            type="text"
-            inputMode="url"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={fill(t.platforms.placeholder, { platform: BRANDS[source].name })}
-            value={value}
-            disabled={disabled}
-            onChange={(event) => onChange(event.target.value)}
-            onPaste={(event) => {
-              // Only a full replacement is searched; partial edits paste normally.
-              const text = event.clipboardData.getData('text')
-              if (value || !parseLink(extractLink(text))) return
-              event.preventDefault()
-              receive(text)
-            }}
-            aria-invalid={error !== undefined}
-            aria-describedby={error && 'link-error'}
-            className="placeholder:text-base-content/70 h-full min-w-0 grow truncate bg-transparent pl-4 text-base outline-none disabled:opacity-60 sm:pl-5 sm:text-lg"
-          />
-          <button type="button" onClick={action.run} disabled={disabled} aria-label={action.label} title={action.label} className="icon-button press shrink-0">
-            <action.Icon key={action.label} className="pop size-5" aria-hidden="true" />
-          </button>
-          <button
-            type="submit"
-            disabled={loading || disabled}
-            aria-label={loading ? t.form.searching : t.form.search}
-            className="press bg-primary text-primary-content ml-1 grid h-full w-12 shrink-0 cursor-pointer place-items-center rounded-full font-semibold hover:brightness-110 disabled:cursor-default sm:w-30"
-          >
-            {loading ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <Search className="size-5 sm:hidden" aria-hidden="true" />}
-            {!loading && <span className="max-sm:hidden">{t.form.search}</span>}
-          </button>
+      <div className="input flex h-14 items-center rounded-xl px-0 py-1 pr-1">
+        <input
+          ref={input}
+          id="link"
+          name="link"
+          type="text"
+          inputMode="url"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder={fill(t.platforms.placeholder, { platform: BRANDS[source].name })}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          onPaste={(event) => {
+            // Only a full replacement is searched; partial edits paste normally.
+            const text = event.clipboardData.getData('text')
+            if (value || !parseLink(extractLink(text))) return
+            event.preventDefault()
+            receive(text)
+          }}
+          aria-invalid={error !== undefined}
+          aria-describedby={error && 'link-error'}
+          className="placeholder:text-muted h-full min-w-0 grow truncate bg-transparent pl-4 outline-none disabled:opacity-60 sm:text-lg"
+        />
+        <button type="button" onClick={action.run} disabled={disabled} aria-label={action.label} title={action.label} className="icon-button press shrink-0">
+          <action.Icon key={action.label} className="pop size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="submit"
+          disabled={loading || disabled}
+          aria-label={loading ? t.form.searching : t.form.search}
+          className="button button-primary press ml-1 h-full min-h-0 w-12 shrink-0 px-0 sm:w-28"
+        >
+          {loading ? <span className="spinner" aria-hidden="true" /> : <Search className="size-5 sm:hidden" aria-hidden="true" />}
+          {!loading && <span className="max-sm:hidden">{t.form.search}</span>}
+        </button>
       </div>
-      <p id="link-error" role="alert" className="text-error mt-3 text-center font-medium text-balance empty:hidden">
+      <p id="link-error" role="alert" className="text-danger mt-3 font-medium text-pretty empty:hidden">
         {error && t.errors[error]}
       </p>
     </form>

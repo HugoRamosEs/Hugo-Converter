@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n/provider'
 import { fill } from '@/i18n/text'
 import { editedSize, type Size } from '../lib/edits'
 import type { Picture } from '../lib/image-store'
-import { FORMATS, isLossy, labelOf, MAX_SIDE, QUALITIES, targetSize, type Settings } from '../lib/output'
+import { FORMATS, isLossless, isLossy, labelOf, MAX_SIDE, QUALITIES, targetSize, type Settings } from '../lib/output'
 
 interface Props {
   settings: Settings
@@ -20,18 +20,18 @@ export function SettingsPanel({ settings, picture, disabled, onChange }: Readonl
   const { format, quality } = settings
   const size = picture.opened && editedSize(picture.edits, picture.opened.size)
   return (
-    <fieldset disabled={disabled} className="card-surface flex flex-col gap-6 p-4 transition-opacity disabled:opacity-60 sm:p-5">
+    <fieldset disabled={disabled} className="flex flex-col gap-7 p-4 transition-opacity disabled:opacity-60 sm:p-6">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 font-bold">{text.format}</legend>
         <div className="grid grid-cols-4 gap-2">
           {FORMATS.map((option) => (
-            <label key={option} className="choice press text-sm">
+            <label key={option} className="choice press">
               <input type="radio" name="image-format" value={option} checked={option === format} onChange={() => onChange({ format: option })} className="sr-only" />
               {labelOf(option)}
             </label>
           ))}
         </div>
-        <p className="text-base-content/75 text-sm text-pretty">{text.formats[format]}</p>
+        <p className="text-muted text-sm text-pretty">{text.formats[format]}</p>
       </fieldset>
 
       {format !== 'ico' && <SizeSettings settings={settings} size={size} onChange={onChange} />}
@@ -41,8 +41,8 @@ export function SettingsPanel({ settings, picture, disabled, onChange }: Readonl
           <p className="font-bold" aria-hidden="true">
             {text.quality}
           </p>
-          <Segmented name="image-quality" legend={text.quality} options={QUALITIES.map((value) => ({ value, label: text.qualities[value] }))} value={quality} onChange={(value) => onChange({ quality: value })} compact />
-          <p className="text-base-content/75 text-sm text-pretty">{text.qualityHints[quality]}</p>
+          <Segmented name="image-quality" legend={text.quality} options={QUALITIES.map((value) => ({ value, label: text.qualities[value] }))} value={quality} onChange={(value) => onChange({ quality: value })} />
+          <p className="text-muted text-sm text-pretty">{text.qualityHints[isLossless(settings) ? 'lossless' : quality]}</p>
         </div>
       )}
     </fieldset>
@@ -70,7 +70,7 @@ function SizeSettings({ settings, size, onChange }: Readonly<SizeProps>) {
         <span className="font-bold" aria-hidden="true">
           {text.size}
         </span>
-        <output className="text-base-content/80 text-sm tabular-nums">{target && fill(text.result, { ...target })}</output>
+        <output className="text-muted text-sm tabular-nums">{target && fill(text.result, { ...target })}</output>
       </p>
       <Segmented
         name="image-resize"
@@ -78,11 +78,10 @@ function SizeSettings({ settings, size, onChange }: Readonly<SizeProps>) {
         options={(['original', 'percent', 'pixels'] as const).map((value) => ({ value, label: text.resize[value] }))}
         value={resize}
         onChange={(value) => onChange({ resize: value })}
-        compact
       />
       {resize === 'percent' && (
         <div className="appear flex items-center gap-4">
-          <input type="range" min={5} max={200} step={5} value={percent} aria-label={text.percent} onChange={(event) => onChange({ percent: Number(event.target.value) })} className="range range-primary range-sm grow" />
+          <input type="range" min={5} max={200} step={5} value={percent} aria-label={text.percent} onChange={(event) => onChange({ percent: Number(event.target.value) })} className="slider grow" />
           <output className="w-12 text-right font-semibold tabular-nums">{percent}%</output>
         </div>
       )}
@@ -95,7 +94,7 @@ function SizeSettings({ settings, size, onChange }: Readonly<SizeProps>) {
             aria-label={text.keepRatio}
             title={text.keepRatio}
             onClick={() => onChange(keepRatio ? { ...target, keepRatio: false } : { height: undefined, keepRatio: true })}
-            className="icon-button press aria-pressed:text-brand shrink-0"
+            className="icon-button press aria-pressed:text-brand-ink shrink-0"
           >
             <Lock className="size-5" aria-hidden="true" />
           </button>
@@ -117,7 +116,7 @@ function SideField({ label, value, onChange }: Readonly<{ label: string; value?:
         max={MAX_SIDE}
         value={value ?? ''}
         onChange={(event) => onChange(Math.min(Math.round(Number(event.target.value)), MAX_SIDE))}
-        className="text-field mt-1.5 tabular-nums"
+        className="input mt-1.5 tabular-nums"
       />
     </label>
   )

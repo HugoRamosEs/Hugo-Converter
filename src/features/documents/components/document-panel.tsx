@@ -1,9 +1,9 @@
-import { ArrowRight, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { TaskDone, TaskRunning } from '@/components/task-panel'
 import { useI18n } from '@/i18n/provider'
 import { fill, plural } from '@/i18n/text'
-import { isReady, type Doc, type DocumentStore, type State } from '../lib/document-store'
-import { actionFor, canProtect, type Settings } from '../lib/plan'
+import { isReady, type Doc, type DocumentStore, type Names, type State } from '../lib/document-store'
+import { actionFor, canProtect, joinedName, type Settings } from '../lib/plan'
 
 const ZIP_NAME = 'documents'
 
@@ -18,34 +18,31 @@ interface Props {
 export function DocumentPanel({ store, documents, conversion, settings }: Readonly<Props>) {
   const { t } = useI18n()
   const text = t.documents
-  if (!conversion) return <StartButton store={store} documents={documents} settings={settings} />
+  const names = { joined: joinedName(settings, text.joined), zip: ZIP_NAME }
+  if (!conversion) return <StartButton store={store} documents={documents} settings={settings} names={names} />
 
   const { status, done, total, current, failed, saved } = conversion
   if (status === 'running') {
     const progress = current.engine ? current.value : (done + current.value) / total
-    return (
-      <div className="player-bar p-4">
-        <TaskRunning status={current.engine ? text.engine : fill(text.working, { done, total })} progress={progress} label={t.files.progress} onCancel={() => store.cancel()} />
-      </div>
-    )
+    return <TaskRunning status={current.engine ? text.engine : fill(text.working, { done, total })} progress={progress} label={t.files.progress} onCancel={() => store.cancel()} />
   }
 
   return (
-    <div className="player-bar appear flex flex-col gap-3 p-4">
+    <div className="appear flex flex-col gap-3">
       <TaskDone status={saved ? t.download.saved : plural(text.failed, failed)} result={saved ? 'done' : 'failed'}>
         {saved && (
-          <button type="button" onClick={() => void store.save(ZIP_NAME)} className="btn press grow">
+          <button type="button" onClick={() => void store.save(names)} className="button press">
             <Save className="size-4" aria-hidden="true" />
             {t.download.saveAgain}
           </button>
         )}
       </TaskDone>
-      {saved && failed > 0 && <p className="text-error text-sm font-medium">{plural(text.failed, failed)}</p>}
+      {saved && failed > 0 && <p className="text-danger text-sm font-medium">{plural(text.failed, failed)}</p>}
     </div>
   )
 }
 
-function StartButton({ store, documents, settings }: Readonly<Pick<Props, 'store' | 'documents' | 'settings'>>) {
+function StartButton({ store, documents, settings, names }: Readonly<Pick<Props, 'store' | 'documents' | 'settings'> & { names: Names }>) {
   const { t } = useI18n()
   const text = t.documents
   const ready = documents.filter(isReady)
@@ -67,15 +64,14 @@ function StartButton({ store, documents, settings }: Readonly<Pick<Props, 'store
   const reason = reasonFor()
   return (
     <>
-      {reason && <p className="text-base-content/80 mb-3 text-center text-sm text-balance">{reason}</p>}
+      {reason && <p className="text-muted mb-3 text-sm text-pretty">{reason}</p>}
       <button
         type="button"
         disabled={reading || !count || reason !== undefined}
-        onClick={() => void store.convert(settings, text.joined, ZIP_NAME)}
-        className="btn btn-primary press h-14 w-full text-base shadow-lg shadow-black/20"
+        onClick={() => void store.convert(settings, names)}
+        className="button button-primary button-large press w-full"
       >
         {labels[action]}
-        <ArrowRight className="size-5" aria-hidden="true" />
       </button>
     </>
   )

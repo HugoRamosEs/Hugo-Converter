@@ -21,19 +21,19 @@ interface Props {
 export function DocumentList({ store, documents, ordered, disabled, onAdd }: Readonly<Props>) {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col gap-3">
-      <ol aria-label={t.documents.list} className="card-surface divide-base-content/10 divide-y">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+      <ol aria-label={t.documents.list} className="bg-paper border-line divide-line divide-y rounded-xl border">
         {documents.map((doc, index) => (
           <DocumentRow key={doc.id} store={store} doc={doc} position={ordered ? { first: index === 0, last: index === documents.length - 1 } : undefined} disabled={disabled} />
         ))}
       </ol>
       {!disabled && (
         <div className="flex flex-wrap gap-2">
-          <FileButton accept={ACCEPTED} onFiles={onAdd} className="btn press">
+          <FileButton accept={ACCEPTED} onFiles={onAdd} className="button bg-paper border-line press border">
             <Plus className="size-5" aria-hidden="true" />
             {t.files.add}
           </FileButton>
-          <button type="button" onClick={() => store.clear()} className="btn btn-ghost press">
+          <button type="button" onClick={() => store.clear()} className="button button-plain press">
             <Trash2 className="size-4" aria-hidden="true" />
             {t.files.clear}
           </button>
@@ -54,7 +54,6 @@ function DocumentRow({ store, doc: { id, file, info, password, error }, position
   const { t, locale } = useI18n()
   const text = t.documents
   const extension = info?.format ?? file.name.split('.').at(-1)!.toLowerCase()
-  const details = [info?.pages && plural(text.pages, info.pages), formatBytes(file.size, locale)].filter(Boolean).join(' · ')
   const { name } = file
   return (
     <li className="appear flex flex-col gap-3 p-3 sm:p-4">
@@ -62,7 +61,10 @@ function DocumentRow({ store, doc: { id, file, info, password, error }, position
         <FileSheet label={extension.toUpperCase()} className={`w-10 shrink-0 sm:w-12 ${info || error ? '' : 'animate-pulse'}`} />
         <div className="min-w-0 grow">
           <p className="line-clamp-2 leading-snug font-semibold wrap-anywhere">{name}</p>
-          <p className="text-base-content/75 text-sm tabular-nums">{details}</p>
+          <p className="text-muted flex gap-x-4 text-sm tabular-nums">
+            <span>{formatBytes(file.size, locale)}</span>
+            {info?.pages && <span>{plural(text.pages, info.pages)}</span>}
+          </p>
         </div>
         {!disabled && (
           <div className="flex shrink-0 sm:gap-1">
@@ -87,7 +89,7 @@ function DocumentRow({ store, doc: { id, file, info, password, error }, position
           <PasswordField label={text.locked} value={password} invalid={error === 'password'} onChange={(value) => store.unlock(id, value)} />
         </fieldset>
       )}
-      <p role="alert" className="text-error text-sm font-medium empty:hidden">
+      <p role="alert" className="text-danger text-sm font-medium empty:hidden">
         {error && t.errors[error]}
       </p>
     </li>

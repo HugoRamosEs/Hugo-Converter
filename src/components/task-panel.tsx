@@ -21,7 +21,7 @@ export function TaskRunning({ status, progress, label, onCancel }: Readonly<Runn
           <span className="truncate">{status}</span>
           <span aria-hidden="true">{Math.round(progress * 100)}%</span>
         </p>
-        <ProgressBar value={progress} label={label} valueText={status} className="bg-base-content/15 relative h-1.5 rounded-full" />
+        <ProgressBar value={progress} label={label} valueText={status} className="bg-sunken h-2 rounded-full" />
       </div>
       <button type="button" onClick={onCancel} aria-label={t.download.cancel} title={t.download.cancel} className="icon-button press shrink-0">
         <X className="size-6" aria-hidden="true" />
@@ -40,11 +40,11 @@ interface DoneProps {
 export function TaskDone({ status, result, children }: Readonly<DoneProps>) {
   return (
     <>
-      <output className={`flex items-center gap-2 text-lg font-semibold text-pretty ${result === 'failed' ? 'text-error' : ''}`}>
-        {result === 'done' && <CircleCheck className="fill-success text-base-100 pop size-7 shrink-0" aria-hidden="true" />}
+      <output className={`flex items-center gap-2 font-semibold text-pretty ${result === 'failed' ? 'text-danger' : ''}`}>
+        {result === 'done' && <CircleCheck className="fill-success text-paper pop size-6 shrink-0" aria-hidden="true" />}
         {status}
       </output>
-      <div className="flex shrink-0 flex-wrap gap-2 max-sm:*:grow">{children}</div>
+      <div className="flex flex-wrap gap-2 *:grow">{children}</div>
     </>
   )
 }

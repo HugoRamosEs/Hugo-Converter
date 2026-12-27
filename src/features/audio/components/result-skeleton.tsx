@@ -1,13 +1,13 @@
 /** Keeps the shape of the result while the link is being looked up. */
-export function ResultSkeleton({ wide }: Readonly<{ wide: boolean }>) {
+export function ResultSkeleton({ wide, status }: Readonly<{ wide: boolean; status?: string }>) {
   return (
-    <div aria-hidden="true" className="appear flex flex-col items-center gap-5 pt-1 sm:flex-row sm:items-end sm:gap-7 sm:pt-4">
-      <div className={`placeholder-block shrink-0 rounded-box ${wide ? 'aspect-video w-full max-w-sm sm:w-80 lg:w-96 short:w-56' : 'size-48 sm:size-56 short:size-32'}`} />
-      <div className="flex w-full flex-col items-center gap-4 sm:items-start">
-        <div className="placeholder-block h-5 w-20 rounded-full" />
-        <div className="placeholder-block h-9 w-4/5 rounded-full" />
-        <div className="placeholder-block h-5 w-2/5 rounded-full" />
+    <div className="workspace [--above:var(--band)]">
+      <div className="workspace-main appear flex flex-col gap-5 p-4 sm:gap-7 sm:p-8 lg:px-9">
+        <div className={`placeholder-block w-full rounded-lg ${wide ? 'aspect-video max-w-[min(48rem,92dvh)]' : 'aspect-square max-w-64 sm:max-w-80'}`} />
+        <div className="placeholder-block h-8 w-4/5 max-w-xl rounded-md" />
+        <output className="font-medium empty:hidden">{status}</output>
       </div>
+      <div className="workspace-side max-lg:hidden" />
     </div>
   )
 }

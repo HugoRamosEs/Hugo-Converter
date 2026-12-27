@@ -29,7 +29,7 @@ export function App() {
   return (
     <>
       <SiteHeader tool={current} />
-      <main className="stage flex grow flex-col px-4 sm:px-6 md:mx-2 md:rounded-box">
+      <main className="relative isolate flex grow flex-col overflow-x-clip">
         {TOOLS.map((tool) => {
           const View = VIEWS[tool]
           return (
@@ -38,7 +38,7 @@ export function App() {
             </Activity>
           )
         })}
-        <p className="text-base-content/75 mt-auto py-4 text-right text-xs tabular-nums">{process.env.NEXT_PUBLIC_VERSION}</p>
+        <p className="text-muted absolute right-4 bottom-2 -z-1 text-xs tabular-nums sm:right-6">{process.env.NEXT_PUBLIC_VERSION}</p>
       </main>
       <ToolNav current={current} className="tool-bar roomy:hidden" />
     </>
