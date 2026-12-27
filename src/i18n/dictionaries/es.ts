@@ -5,17 +5,17 @@ export const es: Dictionary = {
   tools: {
     audio: {
       name: 'Audio',
-      title: 'Hugo Converter: YouTube, SoundCloud y Spotify a MP3 y MP4',
-      description: 'Pega un enlace y guarda canciones, vídeos y playlists en MP3, M4A o MP4. Gratis, sin anuncios y sin registro.',
+      title: 'Hugo Converter | YouTube, SoundCloud y Spotify a MP3 y MP4',
+      description: 'Pega un enlace de YouTube, SoundCloud o Spotify y guarda canciones, vídeos y playlists en MP3, M4A o MP4. Gratis, sin anuncios y sin registro.',
     },
     images: {
       name: 'Imágenes',
-      title: 'Hugo Converter: convertir, redimensionar y comprimir imágenes',
+      title: 'Hugo Converter | Convertir, redimensionar y comprimir imágenes',
       description: 'Convierte imágenes a PNG, JPG, WebP, AVIF o ICO, cambia su tamaño, recórtalas y quítales el fondo. No se sube nada.',
     },
     documents: {
       name: 'Documentos',
-      title: 'Hugo Converter: Word a PDF y PDF a Word',
+      title: 'Hugo Converter | Word a PDF y PDF a Word gratis',
       description: 'Convierte Word a PDF y PDF a Word, une ambos en un solo archivo y protégelos con contraseña. No se sube nada.',
     },
   },

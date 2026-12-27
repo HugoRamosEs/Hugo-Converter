@@ -2,13 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import { Mona_Sans } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { isLocale, LOCALES } from '@/i18n/locales'
+import { SITE_URL } from '@/lib/site'
 import { START_SCRIPT } from '@/lib/theme'
 import '../globals.css'
 
 const font = Mona_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--font-body', display: 'swap' })
-
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
-const siteUrl = new URL(host ? `https://${host}` : 'http://localhost:3000')
 
 export const dynamicParams = false
 export const generateStaticParams = () => LOCALES.map((lang) => ({ lang }))
@@ -23,7 +21,7 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   return {
-    metadataBase: siteUrl,
+    metadataBase: SITE_URL,
     applicationName: 'Hugo Converter',
     manifest: `/${lang}/manifest.webmanifest`,
     appleWebApp: { title: 'Converter' },

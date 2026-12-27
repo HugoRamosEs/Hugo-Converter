@@ -5,17 +5,17 @@ export const en = {
   tools: {
     audio: {
       name: 'Audio',
-      title: 'Hugo Converter: YouTube, SoundCloud and Spotify to MP3 and MP4',
-      description: 'Paste a link and save songs, videos and playlists as MP3, M4A or MP4. Free, with no ads and no sign-up.',
+      title: 'Hugo Converter | YouTube, SoundCloud and Spotify to MP3 and MP4',
+      description: 'Paste a YouTube, SoundCloud or Spotify link and save songs, videos and playlists as MP3, M4A or MP4. Free, with no ads and no sign-up.',
     },
     images: {
       name: 'Images',
-      title: 'Hugo Converter: convert, resize and compress images',
+      title: 'Hugo Converter | Convert, resize and compress images',
       description: 'Convert images to PNG, JPG, WebP, AVIF or ICO, change their size, crop them and remove their background. Nothing is uploaded.',
     },
     documents: {
       name: 'Documents',
-      title: 'Hugo Converter: Word to PDF and PDF to Word',
+      title: 'Hugo Converter | Word to PDF and PDF to Word, free',
       description: 'Convert Word to PDF and PDF to Word, join both in one file and protect them with a password. Nothing is uploaded.',
     },
   },
