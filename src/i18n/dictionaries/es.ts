@@ -19,7 +19,7 @@ export const es: Dictionary = {
       description: 'Convierte Word a PDF y PDF a Word, une ambos en un solo archivo y protégelos con contraseña. No se sube nada.',
     },
   },
-  header: { tools: 'Herramientas', theme: 'Cambiar entre claro y oscuro', language: 'Idioma' },
+  header: { tools: 'Herramientas', theme: 'Cambiar entre claro y oscuro', language: 'Idioma', languages: { en: 'Inglés', es: 'Español' } },
   platforms: {
     legend: 'Plataforma',
     heading: 'Descargar de {platform}',

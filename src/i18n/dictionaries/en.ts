@@ -19,7 +19,7 @@ export const en = {
       description: 'Convert Word to PDF and PDF to Word, join both in one file and protect them with a password. Nothing is uploaded.',
     },
   },
-  header: { tools: 'Tools', theme: 'Switch between light and dark', language: 'Language' },
+  header: { tools: 'Tools', theme: 'Switch between light and dark', language: 'Language', languages: { en: 'English', es: 'Spanish' } },
   platforms: {
     legend: 'Platform',
     heading: 'Download from {platform}',
