@@ -198,7 +198,7 @@ export const es: Dictionary = {
     convert: { one: 'Convertir a {format}', other: 'Convertir {count} documentos' },
     protectAction: { one: 'Proteger el archivo', other: 'Proteger {count} archivos' },
     joinAction: 'Unir {count} archivos',
-    joined: 'Documento unido',
+    joined: 'documento-unido',
     engine: 'Preparando Word, solo esta primera vez…',
     working: '{done} de {total} listos',
     failed: { one: 'No se ha podido convertir 1 documento', other: 'No se han podido convertir {count} documentos' },

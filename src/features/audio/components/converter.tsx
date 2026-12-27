@@ -16,7 +16,7 @@ import { Result } from './result'
 import { ResultSkeleton } from './result-skeleton'
 
 const SCENES: Record<Source, { from: Side; to: Side }> = {
-  youtube: { from: { label: 'YouTube', art: 'youtube' }, to: { label: 'MP4', art: 'video' } },
+  youtube: { from: { label: 'YouTube', art: 'youtube' }, to: { label: 'MP3', art: 'wave' } },
   soundcloud: { from: { label: 'SoundCloud', art: 'soundcloud' }, to: { label: 'MP3', art: 'wave' } },
   spotify: { from: { label: 'Spotify', art: 'spotify' }, to: { label: 'MP3', art: 'wave' } },
 }
