@@ -48,7 +48,7 @@ You need [Git](https://git-scm.com) and [Node.js 26](https://nodejs.org).
 
 ## Agent skills (optional)
 
-[APM](https://github.com/microsoft/apm) installs the project's skills for Claude Code:
+[APM](https://github.com/microsoft/apm) 1.0 or later installs the project's skills for Claude Code:
 
 ```bash
 apm install
