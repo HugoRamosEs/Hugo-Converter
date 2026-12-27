@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
   "framework": "nextjs",
-  "regions": ["iad1"]
+  "installCommand": "env -u npm_config_cache_dir npm ci",
+  "buildCommand": "env -u npm_config_cache_dir npm run build",
+  "regions": ["cdg1"]
 }

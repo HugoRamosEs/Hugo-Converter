@@ -1,0 +1,15 @@
+name: hugo-converter
+version: 2.0.0
+description: Agent skills used to develop Hugo Converter
+targets:
+  - claude
+dependencies:
+  apm:
+    - vercel-labs/agent-skills/skills/react-best-practices#18e8440f8e9eebe072fe1617bf19af957e942a97
+    - vercel-labs/agent-skills/skills/web-design-guidelines#18e8440f8e9eebe072fe1617bf19af957e942a97
+    - anthropics/skills/skills/frontend-design#719bc4d770751e89b8937629f83a2f87bcdef070
+    - emilkowalski/skills/skills/emil-design-eng#82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    - emilkowalski/skills/skills/animate#82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    - emilkowalski/skills/skills/review-animations#82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    - emilkowalski/skills/skills/animation-performance#82d613b20ae1ef6e8c1951232d8f8edabf784f95
+    - emilkowalski/skills/skills/mobile-native#82d613b20ae1ef6e8c1951232d8f8edabf784f95

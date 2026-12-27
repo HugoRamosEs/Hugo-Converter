@@ -1,217 +1,99 @@
+<div align="center">
+
+<img src="src/app/icon.svg" alt="" width="88">
+
 # Hugo Converter
-![license](https://img.shields.io/badge/license-MIT-blue) ![type](https://img.shields.io/badge/type-web%20app-orange) ![platform](https://img.shields.io/badge/platform-cross--platform-green)
 
-Una aplicación web moderna para convertir y descargar contenido de YouTube y SoundCloud en formatos MP3 y MP4.
+Paste a YouTube, SoundCloud or Spotify link and download the song, the video or the whole playlist.
 
-## ✨ Características
+[![CI](https://github.com/HugoRamosEs/Hugo-Converter/actions/workflows/ci.yml/badge.svg)](https://github.com/HugoRamosEs/Hugo-Converter/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-- ✅ Convierte vídeos de YouTube a MP3 (solo audio)
-- ✅ Descarga vídeos de YouTube a MP4 con selección de calidad (480p, 720p, 1080p, 4K+)
-- ✅ Convierte pistas de SoundCloud a MP3
-- ✅ Totalmente responsive (móvil, tablet, escritorio)
-- ✅ Progreso de conversión en tiempo real con Server-Sent Events (SSE)
-- ✅ Descarga automática con títulos originales
-- ✅ Backend separado con Express.js
+</div>
 
-## 🛠️ Construido Con
+## Features
 
-### Frontend
-| Tecnología                                              | Descripción                                                                    |
-|---------------------------------------------------------|--------------------------------------------------------------------------------|
-| [Next.js 15](https://nextjs.org/)                       | Framework de React para aplicaciones web con renderizado del lado del servidor |
-| [React 18](https://react.dev/)                          | Biblioteca de JavaScript para construir interfaces de usuario                  |
-| [TypeScript](https://www.typescriptlang.org/)           | Superset de JavaScript tipado para mayor seguridad en el código                |
-| [Tailwind CSS](https://tailwindcss.com/)                | Framework de CSS utility-first para diseño rápido y responsive                 |
+| Platform | Content | Formats |
+| --- | --- | --- |
+| YouTube | Videos, Shorts and playlists | MP4 (360p to 4K), MP3, M4A |
+| SoundCloud | Tracks and sets | MP3, M4A |
+| Spotify | Songs, albums and playlists | MP3, M4A |
 
-### Backend
-| Tecnología                                                                   | Descripción                                                        |
-|------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| [Node.js](https://nodejs.org/)                                               | Entorno de ejecución de JavaScript del lado del servidor           |
-| [Express.js](https://expressjs.com/)                                         | Framework web minimalista y flexible para Node.js                  |
-| [yt-dlp-exec](https://github.com/microlinkhq/youtube-dl-exec)                | Wrapper de Node.js para yt-dlp, herramienta de descarga de YouTube |
-| [soundcloud-downloader](https://www.npmjs.com/package/soundcloud-downloader) | Biblioteca para descargar pistas de SoundCloud                     |
-| [FFmpeg](https://ffmpeg.org/)                                                | Herramienta de conversión y procesamiento multimedia               |
+- Choose the tracks of a playlist and get them in one ZIP.
+- Files include the title, artist and cover.
+- **MP3** goes from 128 to 320 kbps, with 320 as the default.
+- **M4A** is faster and keeps the original audio when it is AAC.
+- The interface is in English and Spanish, with light and dark themes.
 
-## 📦 Configuración e Instalación
+## Run it locally
 
-### Requisitos Previos
----
-- **Node.js** 18.0.0 o superior
-- **npm** 9.0.0 o superior
+You need [Git](https://git-scm.com) and [Node.js 26](https://nodejs.org). There are no keys or environment variables to set.
 
-### Instalación
----
-
-#### 1. Clonar el repositorio
 ```bash
-git clone <repository-url>
+git clone https://github.com/HugoRamosEs/Hugo-Converter.git
 cd Hugo-Converter
-```
-
-#### 2. Instalar dependencias del Frontend
-```bash
-npm install
-```
-
-#### 3. Instalar dependencias del Backend
-```bash
-cd backend
-npm install
-cd ..
-```
-
-#### 4. Configurar variables de entorno
-
-Crea un archivo `.env.local` en la raíz del proyecto:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:3001
-```
-
-### Ejecución en Desarrollo
----
-
-#### Iniciar el Backend (Terminal 1)
-```bash
-cd backend
-npm start
-```
-El backend se ejecutará en `http://localhost:3001`
-
-#### Iniciar el Frontend (Terminal 2)
-```bash
+npm ci
 npm run dev
 ```
-El frontend se ejecutará en `http://localhost:3000`
 
-Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+Open <http://localhost:3000>.
 
-## 🚀 Despliegue
+| Command | Use |
+| --- | --- |
+| `npm run dev` | Start the app and reload it on every change |
+| `npm run check` | Run lint, type checks and tests |
+| `npm run build` | Create the production build |
+| `npm start` | Serve the production build |
 
-### Backend (Railway/Render/Fly.io)
+## Deploy to Vercel
 
-El backend incluye un `Dockerfile` para despliegue en contenedores:
+1. In Vercel, select **Add New > Project** and import the repository. Keep the default settings.
+2. In **Settings > Environments > Production**, check that the branch is `main`.
 
-```bash
-cd backend
-docker build -t hugo-converter-backend .
-docker run -p 3001:3001 hugo-converter-backend
+Vercel then publishes `main` to production and `develop` to a preview address.
+
+The free plan is enough for personal use. Only YouTube downloads use its function traffic, about 10 GB a month.
+
+## How it works
+
+```mermaid
+flowchart LR
+  N[Browser] -->|link| R[Vercel functions]
+  R -->|details| P[YouTube, SoundCloud, Spotify]
+  P -->|YouTube, in 2 or 8 MB chunks| R
+  R --> W[Browser worker]
+  P -->|SoundCloud, direct| W
+  W -->|MP3, M4A, MP4 or ZIP| D[Your disk]
 ```
 
-### Frontend (Vercel)
+The server finds and relays media, and stores no files. The browser converts the audio and joins it with the video, which is never re-encoded.
 
-1. Sube tu código a GitHub
-2. Importa el proyecto en Vercel
-3. Configura la variable de entorno `NEXT_PUBLIC_API_URL` con la URL de tu backend
-4. Despliega con la configuración predeterminada
+| Folder | Content |
+| --- | --- |
+| `src/app` | Pages, styles and API routes |
+| `src/features/converter` | Components, hooks, download queue and conversion worker |
+| `src/server` | Access to YouTube, SoundCloud and Spotify |
+| `src/i18n` | English and Spanish text |
+| `src/components`, `src/lib` | Shared code |
+| `tests` | Tests, run by Node.js |
 
-## 📖 Uso
+Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI and [Mediabunny](https://mediabunny.dev).
 
-### YouTube
-1. Selecciona la pestaña "YouTube"
-2. Elige el formato de salida:
-   - **MP3**: Solo audio en alta calidad
-   - **MP4**: Vídeo completo con audio
-3. Si elegiste MP4, selecciona la calidad deseada:
-   - **Mejor calidad (4K+)**: Máxima resolución disponible
-   - **Alta calidad (1080p)**: Full HD
-   - **Calidad media (720p)**: HD
-   - **Calidad baja (480p)**: SD
-4. Pega la URL del vídeo de YouTube
-5. Haz clic en "Convertir a MP3" o "Descargar Vídeo"
-6. Observa el progreso en tiempo real
-7. El archivo se descargará automáticamente cuando esté listo
+## Limitations
 
-### SoundCloud
-1. Selecciona la pestaña "SoundCloud"
-2. Pega la URL de la pista
-3. Haz clic en "Convertir a MP3"
-4. Observa el progreso de la conversión
-5. El archivo MP3 se descargará automáticamente
+- **YouTube** sometimes blocks requests from servers. The app waits and retries for about two minutes, but running it locally is more reliable.
+- **Spotify** audio is protected, so the app downloads the same song from YouTube or SoundCloud. It may find another version.
+- **Spotify** playlists show only their first 100 songs.
+- Live, private, age-restricted and protected content can't be downloaded.
 
-## 📁 Estructura del Proyecto
+## Contributing
 
-```
-Hugo-Converter/
-├── app/                        # Aplicación Next.js
-│   ├── globals.css            # Estilos globales (tema oscuro Windows 11)
-│   ├── layout.tsx             # Layout raíz
-│   └── page.tsx               # Página principal
-├── backend/                    # Servidor Express.js
-│   ├── converters/            
-│   │   ├── youtube.js         # Lógica de conversión de YouTube
-│   │   └── soundcloud.js      # Lógica de conversión de SoundCloud
-│   ├── server.js              # Servidor principal con SSE
-│   ├── Dockerfile             # Configuración de Docker
-│   └── package.json           # Dependencias del backend
-├── components/                 # Componentes de React
-│   ├── ConversionForm.tsx     # Formulario principal de conversión
-│   ├── Footer.tsx             # Componente de pie de página
-│   ├── Header.tsx             # Componente de encabezado
-│   ├── ProgressBar.tsx        # Indicador de progreso
-│   ├── StatusMessage.tsx      # Mensajes de éxito/error
-│   └── TabMenu.tsx            # Selector de plataforma
-├── next.config.js
-├── tailwind.config.ts
-├── tsconfig.json
-└── package.json
-```
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-## 🎨 Características de Diseño
+## Responsible use
 
-- **Responsive Design**: Optimizado con breakpoints móvil y tablet
-- **Animaciones Sutiles**: Transiciones suaves sin excesos para mejor rendimiento
-- **Progreso Real**: Server-Sent Events (SSE) para actualizaciones de progreso en tiempo real
-- **Selector de Formato**: Interfaz intuitiva para elegir entre MP3 y MP4 (YouTube)
-- **Selector de Calidad**: Desplegable elegante para elegir la calidad del vídeo MP4
-- **UX Mejorada**: Feedback visual inmediato y mensajes descriptivos en español
+Download only content that you own or have permission to use, and follow the terms of each platform.
 
-## 🔧 API Endpoints
+## License
 
-### Backend (Puerto 3001)
-
-#### `GET /health`
-Comprobación de estado del servidor
-```json
-{
-  "status": "ok",
-  "timestamp": "2026-02-12T10:30:00.000Z"
-}
-```
-
-#### `GET /api/convert/progress/:conversionId`
-Stream SSE para actualizaciones de progreso en tiempo real
-
-#### `POST /api/convert`
-Endpoint principal de conversión
-```json
-{
-  "url": "https://youtube.com/watch?v=...",
-  "conversionId": "conv_123456789",
-  "format": "mp3",        // "mp3" | "mp4" (solo para YouTube)
-  "quality": "high"       // "best" | "high" | "medium" | "low" (solo para MP4)
-}
-```
-
-**Respuesta**: Archivo binario (MP3 o MP4) con headers apropiados
-
-## 📄 Licencia
-
-© 2026 Hugo Converter. Todos los derechos reservados.
-
-Este proyecto está bajo la licencia [MIT](./LICENSE).
-
-## 📝 Notas
-
-- La aplicación usa APIs y bibliotecas oficiales
-- La velocidad de conversión depende de la duración del vídeo/pista
-- El progreso se actualiza en tiempo real mediante Server-Sent Events
-- Los archivos temporales se limpian automáticamente después de cada conversión
-- Backend y frontend están completamente separados para mejor escalabilidad
-
-## 🤝 Contribuciones
-
-Las contribuciones son bienvenidas. Por favor, abre un issue o pull request para sugerencias o mejoras.
-
-## 📧 Contacto
-
-Para preguntas o sugerencias, abre un issue en el repositorio.
+[MIT](./LICENSE) © 2026 Hugo Ramos Montesinos. See also the [third-party notices](./THIRD_PARTY_NOTICES.md).
