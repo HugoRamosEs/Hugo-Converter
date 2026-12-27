@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import zlib from 'node:zlib'
-import { crc32, createZip, uniqueNames } from '../src/features/converter/lib/zip.ts'
+import { crc32, createZip, uniqueNames } from '../src/lib/zip.ts'
 
 test('computes the same checksum as zlib', async () => {
   const data = Buffer.from('Hugo Converter '.repeat(1000))

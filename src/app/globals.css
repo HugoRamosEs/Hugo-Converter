@@ -50,7 +50,7 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* stylelint-disable nesting-selector-no-missing-scoping-root -- Tailwind replaces "&" with the class that uses the variant. */
+/* stylelint-disable nesting-selector-no-missing-scoping-root -- Tailwind replaces "&" with the right class. */
 @custom-variant dark {
   &:where([data-theme='dark'] *) {
     @slot;
@@ -62,12 +62,27 @@
   }
 }
 
+/* Hides what is under a floating button, so it never sits on top of text. */
+@utility fade-under {
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: -2.5rem -100vw calc(-0.5rem - var(--bar));
+    background: linear-gradient(transparent, var(--stage) 3rem);
+    content: '';
+    pointer-events: none;
+  }
+}
+
 /* stylelint-enable nesting-selector-no-missing-scoping-root */
 
 /* Phones held sideways. */
 @custom-variant short (@media (height < 30rem));
+/* The tools are in the header on roomy screens, and in a bar at the bottom on upright phones. */
+@custom-variant roomy (@media (width >= 48rem) or (height < 30rem));
+@custom-variant compact (@media (width < 48rem) and (height >= 30rem));
 
-/* Registered as colours so the whole page can fade from one platform to another. */
+/* Registered as colours so the whole page can fade from one tool to another. */
 @property --brand {
   syntax: '<color>';
   inherits: true;
@@ -83,6 +98,8 @@
   :root {
     --brand: #e6002e;
     --on-brand: #ffffff;
+    /* Space kept free at the bottom of the screen. */
+    --bar: max(env(safe-area-inset-bottom), 0.5rem);
     /* Grows a little on large monitors and never goes below the reader's own size. */
     font-size: clamp(100%, 0.75rem + 0.28vw, 137.5%);
     -webkit-text-size-adjust: 100%;
@@ -98,6 +115,19 @@
   :root[data-source='spotify'] {
     --brand: #1ed760;
     --on-brand: #03200d;
+  }
+  :root[data-tool='images'] {
+    --brand: #00806b;
+    --on-brand: #ffffff;
+  }
+  :root[data-tool='documents'] {
+    --brand: #1f5fd6;
+    --on-brand: #ffffff;
+  }
+  @media (width < 48rem) and (height >= 30rem) {
+    :root {
+      --bar: calc(3.75rem + env(safe-area-inset-bottom));
+    }
   }
   :root[data-theme='light'] {
     color-scheme: light;
@@ -119,26 +149,294 @@
 }
 
 @layer components {
-  /* Main panel: the platform's colour fades down from the top, as in a playlist page. */
+  /* Main panel, with a light tone of the tool's colour. */
   .stage {
     overflow-x: clip;
-    --tint: light-dark(color-mix(in oklab, var(--brand) 26%, var(--color-base-100)), color-mix(in oklab, var(--brand) 42%, var(--color-base-100)));
-    background: linear-gradient(var(--tint), var(--color-base-100) min(34rem, 75%));
+    --stage: light-dark(color-mix(in oklab, var(--brand) 7%, var(--color-base-100)), color-mix(in oklab, var(--brand) 11%, var(--color-base-100)));
+    background: var(--stage);
+  }
+  .card-surface {
+    border-radius: 1.25rem;
+    background: light-dark(#ffffff, #1c1c1c);
+    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
+  }
+  .tool-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  }
+  .tool-link[aria-current] {
+    color: var(--color-base-content);
+  }
+  .tool-link svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .tool-link[aria-current] svg {
+    color: var(--color-brand);
+  }
+  .tool-tabs {
+    display: flex;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+  .tool-tabs .tool-link {
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 1.125rem;
+    border-radius: 999px;
+  }
+  .tool-tabs .tool-link[aria-current] {
+    background: light-dark(color-mix(in oklab, var(--brand) 14%, #ffffff), color-mix(in oklab, var(--brand) 32%, #121212));
+  }
+  .tool-bar {
+    position: fixed;
+    z-index: 20;
+    inset: auto 0 0;
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    height: var(--bar);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-shell);
+    box-shadow: 0 -1px rgb(127 127 127 / 0.25);
+  }
+  .tool-bar .tool-link {
+    flex-direction: column;
+    gap: 0.125rem;
+    font-size: 0.75rem;
+  }
+  .tool-bar .tool-link svg {
+    box-sizing: content-box;
+    padding: 0.1875rem 1rem;
+    border-radius: 999px;
+    transition: background-color 200ms;
+  }
+  .tool-bar .tool-link[aria-current] svg {
+    background: light-dark(color-mix(in oklab, var(--brand) 16%, #ffffff), color-mix(in oklab, var(--brand) 38%, #121212));
+  }
+
+  /* Sheet of paper with a folded corner. */
+  .sheet {
+    --fold: 26%;
+    position: relative;
+    display: grid;
+    aspect-ratio: 3 / 4;
+    container-type: inline-size;
+    place-items: end start;
+    border-radius: 9%;
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% calc(var(--fold) * 0.75), 100% 100%, 0 100%);
+  }
+  .sheet::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--fold);
+    height: calc(var(--fold) * 0.75);
+    border-bottom-left-radius: 30%;
+    background: rgb(255 255 255 / 0.4);
+    content: '';
+  }
+  .sheet > span {
+    padding: 11cqi;
+    font-size: 25cqi;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .sheets {
+    display: flex;
+    justify-content: center;
+  }
+  .sheets .sheet {
+    width: clamp(4.5rem, 20vw, 7rem);
+    transition: transform 350ms var(--ease-spring);
+  }
+  .sheets .sheet:nth-child(1) {
+    background: color-mix(in oklab, var(--brand) 72%, #ffffff);
+    transform: translate(26%, 6%) rotate(-9deg);
+  }
+  .sheets .sheet:nth-child(2) {
+    z-index: 1;
+  }
+  .sheets .sheet:nth-child(3) {
+    background: color-mix(in oklab, var(--brand) 72%, #000000);
+    place-items: end;
+    transform: translate(-26%, 6%) rotate(9deg);
+  }
+  .drop-area {
+    border: 2px dashed transparent;
+    border-radius: 1.75rem;
+    background: light-dark(#ffffff, #1c1c1c);
+    box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08));
+    transition: border-color 150ms;
+  }
+  .drop-area[data-dragging] {
+    border-color: var(--color-brand);
+  }
+  .drop-area[data-dragging] .sheet:nth-child(1) {
+    transform: translate(4%, 4%) rotate(-14deg);
+  }
+  .drop-area[data-dragging] .sheet:nth-child(2) {
+    transform: translateY(-8%);
+  }
+  .drop-area[data-dragging] .sheet:nth-child(3) {
+    transform: translate(-4%, 4%) rotate(14deg);
+  }
+
+  /* Row that scrolls sideways. A cut item already shows that there is more. */
+  .strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Squares behind a picture, seen through its transparent areas. */
+  .checker {
+    background: repeating-conic-gradient(light-dark(#ffffff, #2b2b2b) 0 25%, light-dark(#dedede, #3d3d3d) 0 50%) 0 0 / 1.25rem 1.25rem;
+  }
+  .choice {
+    display: grid;
+    min-height: 2.75rem;
+    cursor: pointer;
+    place-items: center;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    background: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  }
+  .choice:has(:checked) {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  .choice:has(:focus-visible) {
+    outline: 2px solid var(--color-base-content);
+    outline-offset: 2px;
+  }
+  .tool-button {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+    min-width: 4.25rem;
+    max-width: 7rem;
+    padding: 0.5rem 0.375rem;
+    cursor: pointer;
+    border-radius: 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tool-button:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  }
+  .tool-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .tool-button[aria-pressed='true'] {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  .thumb {
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: 0.75rem;
+  }
+  .thumb[aria-current='true'] {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 1px;
+  }
+  .thumb-close {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.375rem;
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    cursor: pointer;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-neutral);
+    color: var(--color-neutral-content);
+    box-shadow: 0 0 0 2px var(--stage);
+  }
+  /* The finger gets a larger target than the circle it sees. */
+  .thumb-close::after {
+    position: absolute;
+    inset: -0.5rem;
+    content: '';
+  }
+  /* White frame with lines at each third. */
+  .crop-grid {
+    border: 1.5px solid #ffffff;
+    background:
+      linear-gradient(90deg, transparent calc(100% - 1px), rgb(255 255 255 / 0.5) 0) 0 0 / 33.33% 100%,
+      linear-gradient(transparent calc(100% - 1px), rgb(255 255 255 / 0.5) 0) 0 0 / 100% 33.33%;
+  }
+  .crop-handle {
+    position: absolute;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem;
+    place-items: center;
+  }
+  .crop-handle::after {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 4px rgb(0 0 0 / 0.4);
+    content: '';
+  }
+  .crop-handle[data-handle*='n'] {
+    top: 0;
+  }
+  .crop-handle[data-handle*='s'] {
+    top: 100%;
+  }
+  .crop-handle[data-handle*='w'] {
+    left: 0;
+  }
+  .crop-handle[data-handle*='e'] {
+    left: 100%;
+  }
+  .crop-handle:is([data-handle='n'], [data-handle='s']) {
+    left: 50%;
+    cursor: ns-resize;
+  }
+  .crop-handle:is([data-handle='e'], [data-handle='w']) {
+    top: 50%;
+    cursor: ew-resize;
+  }
+  .crop-handle:is([data-handle='ne'], [data-handle='sw']) {
+    cursor: nesw-resize;
+  }
+  .crop-handle:is([data-handle='nw'], [data-handle='se']) {
+    cursor: nwse-resize;
+  }
+  .text-field {
+    width: 100%;
+    height: 2.75rem;
+    padding-inline: 0.875rem;
+    border: 1px solid light-dark(#8c8c8c, #6e6e6e);
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    background: var(--color-base-100);
   }
   .field {
     border-color: light-dark(#8c8c8c, #6e6e6e);
     background: var(--color-base-100);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
     transition: border-color 150ms;
-  }
-  /* Hides the rows under the floating button, so it never sits on top of text. */
-  .fade-under::before {
-    position: absolute;
-    z-index: -1;
-    inset: -2.5rem -100vw calc(-1 * max(0.75rem, env(safe-area-inset-bottom)));
-    background: linear-gradient(transparent, var(--color-base-100) 3rem);
-    content: '';
-    pointer-events: none;
   }
   .player-bar {
     border-radius: 1rem;
@@ -255,9 +553,9 @@
     --btn-color: var(--color-base-200);
   }
 
-  /* The arrow of the logo keeps dropping while the app works. */
-  :root[data-busy] .logo-arrow {
-    animation: drop 900ms var(--ease-in-out) infinite;
+  /* The arrow of the logo keeps crossing while the app works. */
+  :root:is([data-busy], :has(.placeholder-block)) .logo-arrow {
+    animation: cross 900ms var(--ease-in-out) infinite;
   }
 
   /* Rows outside the screen are skipped, so long playlists stay fast. */
@@ -295,10 +593,10 @@
     opacity: 0.5;
   }
 }
-@keyframes drop {
+@keyframes cross {
   0% {
     opacity: 0;
-    transform: translateY(-35%);
+    transform: translateX(-30%);
   }
   45%,
   70% {
@@ -307,7 +605,7 @@
   }
   100% {
     opacity: 0;
-    transform: translateY(20%);
+    transform: translateX(20%);
   }
 }
 
@@ -331,7 +629,7 @@
   .playing i {
     animation: none;
   }
-  :root[data-busy] .logo-arrow {
+  :root:is([data-busy], :has(.placeholder-block)) .logo-arrow {
     animation: breathe 900ms ease-in-out infinite alternate;
   }
 }

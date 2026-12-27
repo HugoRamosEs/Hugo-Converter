@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { extractLink, parseLink } from '../src/lib/links.ts'
+import { pathOf, toolOf } from '../src/lib/tools.ts'
+import { TOOLS } from '../src/lib/types.ts'
 
 const VIDEO = 'dQw4w9WgXcQ'
 const LIST = 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI'
@@ -60,4 +62,9 @@ test('rejects other sites and look-alike domains', () => {
 test('finds the link inside shared text', () => {
   assert.equal(extractLink('Mira esto: https://youtu.be/abc ¡genial!'), 'https://youtu.be/abc')
   assert.equal(extractLink('  youtu.be/abc '), 'youtu.be/abc')
+})
+
+test('every tool has its own address', () => {
+  for (const tool of TOOLS) assert.equal(toolOf(pathOf('es', tool)), tool)
+  assert.equal(toolOf('/en/unknown'), 'audio')
 })

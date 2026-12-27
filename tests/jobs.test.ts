@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseSegments } from '../src/features/converter/lib/sources.ts'
-import { pickAudio, pickVideo } from '../src/features/converter/lib/jobs.ts'
+import { parseSegments } from '../src/features/audio/lib/sources.ts'
+import { pickAudio, pickVideo } from '../src/features/audio/lib/jobs.ts'
 import type { MediaFormat } from '../src/lib/types.ts'
 
 const format = (itag: number, codec: MediaFormat['codec'], bitrate: number, height?: number): MediaFormat => ({

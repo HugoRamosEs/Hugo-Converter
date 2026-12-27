@@ -8,10 +8,12 @@ interface Props<T extends string> {
   onChange: (value: T) => void
   disabled?: boolean
   className?: string
+  /** Smaller text, for narrow panels. */
+  compact?: boolean
 }
 
 /** One choice among a few, with a thumb that slides to the active one. */
-export function Segmented<T extends string>({ name, legend, options, value, onChange, disabled, className = '' }: Readonly<Props<T>>) {
+export function Segmented<T extends string>({ name, legend, options, value, onChange, disabled, className = '', compact }: Readonly<Props<T>>) {
   const index = options.findIndex((option) => option.value === value)
   return (
     <fieldset disabled={disabled} className={`min-w-0 transition-opacity disabled:opacity-60 ${className}`}>
@@ -26,7 +28,7 @@ export function Segmented<T extends string>({ name, legend, options, value, onCh
         {options.map((option) => (
           <label
             key={option.value}
-            className="press text-base-content/75 hover:text-base-content has-checked:text-base-content has-focus-visible:outline-base-content relative flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-1 text-sm font-semibold has-focus-visible:outline-2 sm:gap-2 sm:px-5 sm:text-base"
+            className={`press text-base-content/75 hover:text-base-content has-checked:text-base-content has-focus-visible:outline-base-content relative flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-1 text-sm font-semibold has-focus-visible:outline-2 ${compact ? '' : 'sm:gap-2 sm:px-5 sm:text-base'}`}
           >
             <input
               type="radio"

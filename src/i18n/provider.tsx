@@ -2,6 +2,7 @@
 
 import { createContext, use, useMemo, useState, type ReactNode } from 'react'
 import { loadDictionary, type Dictionary } from './dictionaries'
+import { pathOf, toolOf } from '@/lib/tools'
 import { LOCALE_COOKIE, type Locale } from './locales'
 
 interface I18n {
@@ -27,9 +28,8 @@ export function I18nProvider({ locale, dictionary, children }: Readonly<Props>) 
       const t = await loadDictionary(next)
       setActive({ locale: next, t })
       document.documentElement.lang = next
-      document.title = t.meta.title
       document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`
-      window.history.replaceState(null, '', `/${next}`)
+      window.history.replaceState(null, '', pathOf(next, toolOf(window.location.pathname)))
     }
     return { ...active, changeLocale }
   }, [active])
