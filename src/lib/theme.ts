@@ -1,8 +1,8 @@
 const KEY = 'theme'
 const DARK = '(prefers-color-scheme: dark)'
 
-/** Runs before the first paint, so a saved theme never flashes. */
-export const THEME_SCRIPT = `try{const t=localStorage.getItem('${KEY}');if(t)document.documentElement.dataset.theme=t}catch{}`
+/** Runs before the first paint, so the colours of the tool and a saved theme never flash. */
+export const START_SCRIPT = `{const d=document.documentElement.dataset;d.tool=location.pathname.split('/')[2]||'audio';try{const t=localStorage.getItem('${KEY}');if(t)d.theme=t}catch{}}`
 
 /** Flips the theme with a short fade where the browser supports it. */
 export function toggleTheme(): void {

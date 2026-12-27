@@ -6,6 +6,8 @@ import { fill, plural } from '../src/i18n/text.ts'
 test('picks the language the visitor prefers', () => {
   assert.equal(preferredLocale('es-ES,es;q=0.9,en;q=0.8'), 'es')
   assert.equal(preferredLocale('fr-FR,en;q=0.5,es;q=0.7'), 'es')
+  assert.equal(preferredLocale('ca-ES,ca;q=0.9,en;q=0.8'), 'es')
+  assert.deepEqual(['gl', 'eu-ES', 'en-GB,es;q=0.5'].map(preferredLocale), ['es', 'es', 'en'])
   assert.equal(preferredLocale('de'), 'en')
   assert.equal(preferredLocale(null), 'en')
 })

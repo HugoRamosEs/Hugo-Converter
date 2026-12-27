@@ -10,6 +10,10 @@ export const ERROR_CODES = [
   'codec',
   'storage',
   'network',
+  'unreadable',
+  'password',
+  'old_password',
+  'memory',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

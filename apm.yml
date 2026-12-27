@@ -1,13 +1,20 @@
 name: hugo-converter
-version: 2.0.0
+version: 3.0.0
 description: Agent skills used to develop Hugo Converter
 targets:
   - claude
 dependencies:
   apm:
     - vercel-labs/agent-skills/skills/react-best-practices#18e8440f8e9eebe072fe1617bf19af957e942a97
+    - vercel-labs/agent-skills/skills/composition-patterns#18e8440f8e9eebe072fe1617bf19af957e942a97
+    - vercel-labs/agent-skills/skills/react-view-transitions#18e8440f8e9eebe072fe1617bf19af957e942a97
     - vercel-labs/agent-skills/skills/web-design-guidelines#18e8440f8e9eebe072fe1617bf19af957e942a97
     - anthropics/skills/skills/frontend-design#719bc4d770751e89b8937629f83a2f87bcdef070
+    - anthropics/skills/skills/theme-factory#719bc4d770751e89b8937629f83a2f87bcdef070
+    - shadcn-ui/ui/skills/shadcn#7d685c2bd1f478c9227ccf762c5724d98d15bbcd
+    - nextlevelbuilder/ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max#6232af2d96dd32274d7fbbac67c3ae3f3fffc71d
+    - bencium/bencium-claude-code-design-skill/bencium-controlled-ux-designer/skills/bencium-controlled-ux-designer#00261c116a1daa02c7ade19d9ad2a6820a75913a
+    - accesslint/claude-marketplace/plugins/accesslint/skills/accessibility-audit#d21ef5851de3a36f537aafc0582cdd2092a341a0
     - emilkowalski/skills/skills/emil-design-eng#82d613b20ae1ef6e8c1951232d8f8edabf784f95
     - emilkowalski/skills/skills/animate#82d613b20ae1ef6e8c1951232d8f8edabf784f95
     - emilkowalski/skills/skills/review-animations#82d613b20ae1ef6e8c1951232d8f8edabf784f95

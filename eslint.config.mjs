@@ -12,5 +12,5 @@ export default defineConfig([
       '@next/next/no-img-element': 'off',
     },
   },
-  globalIgnores(['.next/**', '.claude/**', 'apm_modules/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', '.claude/**', 'apm_modules/**', 'public/engines/**', 'next-env.d.ts']),
 ])

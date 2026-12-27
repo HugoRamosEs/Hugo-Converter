@@ -1,3 +1,6 @@
+export const TOOLS = ['audio', 'images', 'documents'] as const
+export type Tool = (typeof TOOLS)[number]
+
 export type Source = 'youtube' | 'soundcloud' | 'spotify'
 
 export interface Track {

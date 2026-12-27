@@ -1,7 +1,7 @@
 {
   "name": "hugo-converter",
-  "version": "2.0.0",
-  "description": "Download music and videos from YouTube, SoundCloud and Spotify links as MP3, M4A or MP4.",
+  "version": "3.0.0",
+  "description": "Download audio and video, edit and convert images, and convert, join and protect Word and PDF files.",
   "license": "MIT",
   "author": "Hugo Ramos Montesinos",
   "repository": "github:HugoRamosEs/Hugo-Converter",
@@ -11,7 +11,10 @@
     "node": "26.x"
   },
   "scripts": {
+    "engines": "node scripts/engines.mjs",
+    "predev": "npm run engines",
     "dev": "next dev",
+    "prebuild": "npm run engines",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -20,10 +23,24 @@
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
+    "@jsquash/avif": "^2.1.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "@jsquash/oxipng": "^2.3.0",
+    "@jsquash/resize": "^2.1.1",
+    "@jsquash/webp": "^1.5.0",
+    "@matbee/libreoffice-converter": "^2.7.2",
     "@mediabunny/mp3-encoder": "^1.66.8",
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "@noble/hashes": "^2.5.1",
+    "cfb": "^1.2.2",
+    "docx": "^9.21.0",
+    "fflate": "^0.8.4",
+    "libheif-js": "^1.23.7",
     "lucide-react": "^1.96.0",
     "mediabunny": "^1.66.8",
     "next": "^16.5.3",
+    "onnxruntime-web": "^1.31.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -33,10 +50,13 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "daisyui": "^5.8.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "officecrypto-tool": "^0.0.19",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
+  },
+  "allowScripts": {
+    "protobufjs": false
   }
 }

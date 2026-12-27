@@ -29,6 +29,9 @@ export const safeName = (name: string): string =>
     .slice(0, 150)
     .replace(/(?<![. ])[. ]+$/, '') || 'download'
 
+/** File name without its extension. */
+export const baseName = (name: string): string => name.replace(/\.[^.]+$/, '')
+
 /** "Artist - Title.ext", without repeating an artist the title already has. */
 export function fileName({ title, artist }: Pick<Track, 'title' | 'artist'>, extension: string): string {
   const repeated = !artist || title.toLowerCase().includes(artist.toLowerCase())

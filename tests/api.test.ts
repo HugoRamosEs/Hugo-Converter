@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, mock, test } from 'node:test'
-import { getBytes, getJson } from '../src/features/converter/lib/api.ts'
+import { getBytes, getJson } from '../src/features/audio/lib/api.ts'
 
 afterEach(() => mock.restoreAll())
 
