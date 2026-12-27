@@ -26,7 +26,8 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 - Files loaded by `node --test` use relative imports with the `.ts` extension.
 - Large engines are prepared by `scripts/engines.mjs`, which compresses them into `public/engines`. Get their address with `engineUrl`.
 - Colours come from `data-tool` and `data-source` on the root element, see `src/app/globals.css`.
-- daisyUI already uses class names such as `dock`, `swap` and `skeleton`. Do not reuse them.
+- The interface has its own small set of classes in that file, such as `button`, `input` and `workspace`. Use the colour tokens, never fixed colours.
+- Tailwind makes utilities from the tokens, so a class such as `text-field` would be a colour. Do not name components like that.
 
 ## When a platform stops working
 
@@ -36,6 +37,9 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 
 ## Things that break easily
 
+- `next dev` reads the address of the engines when it starts. Restart it after changing `scripts/engines.mjs`.
+- LibreOffice opens no document if its own interface files are missing. `UNUSED` in `scripts/engines.mjs` lists what can go.
+- The size of each engine is written in the code that downloads it. Update it when the engine changes.
 - `@jsquash/avif/encode.js` starts threads that freeze the build. Import the encoder without threads, see `src/features/images/lib/encode.ts`.
 - LibreOffice freezes when a document needs more threads than it started with. `scripts/engines.mjs` changes both numbers.
 - pdf.js expects a page. Inside a worker it needs the factories in `src/features/documents/lib/pdf-read.ts`.

@@ -34,13 +34,13 @@ Paste a link and download the song, the video or the whole playlist.
 - Resize by percentage or pixels, with or without the original proportion.
 - Crop, straighten, turn, mirror and flip.
 - Remove the background.
-- Compress in three levels. PNG is always lossless.
+- Compress in three levels. The highest one loses nothing in PNG, WebP and AVIF, and packs a JPG again without changing a pixel.
 
 ### Documents
 
 - Convert Word files (DOCX and DOC) to PDF.
-- Convert PDF files to Word, with their text, images, tables and columns.
-- Join Word and PDF files in one PDF, in the order you choose.
+- Convert PDF files to Word, with the same pages, text, images, tables and columns.
+- Join Word and PDF files in one PDF or Word file, in the order and with the name you choose.
 - Protect PDF and DOCX files with a password, using AES-256.
 
 Images and documents never leave your device. The interface is in English and Spanish, with light and dark themes.
@@ -88,11 +88,11 @@ flowchart LR
 
 The server finds and relays media, and stores no files. The browser converts the audio and joins it with the video, which is never re-encoded.
 
-Images and documents are processed only in the browser. These engines are downloaded the first time they are needed, and then stay on the device:
+Images and documents are processed only in the browser. These engines are downloaded the first time they are needed, as soon as a file or a task asks for them, and then stay on the device:
 
 | Engine | Use | Download |
 | --- | --- | --- |
-| LibreOffice | Word files | 61 MB |
+| LibreOffice | Word files | 54 MB |
 | ormbg | Background removal | 30 to 90 MB |
 
 `scripts/engines.mjs` prepares them in `public/engines` before each start or build.
@@ -107,7 +107,7 @@ Images and documents are processed only in the browser. These engines are downlo
 | `scripts` | Preparation of the engines |
 | `tests` | Tests, run by Node.js |
 
-Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI, [Mediabunny](https://mediabunny.dev), [jSquash](https://github.com/jamsinclair/jSquash), [ONNX Runtime](https://onnxruntime.ai), [PDF.js](https://mozilla.github.io/pdf.js/), [qpdf](https://qpdf.org) and [LibreOffice](https://www.libreoffice.org).
+Built with Next.js, React, TypeScript, Tailwind CSS, [Mediabunny](https://mediabunny.dev), [jSquash](https://github.com/jamsinclair/jSquash), [ONNX Runtime](https://onnxruntime.ai), [PDF.js](https://mozilla.github.io/pdf.js/), [qpdf](https://qpdf.org) and [LibreOffice](https://www.libreoffice.org).
 
 ## Limitations
 
@@ -115,7 +115,7 @@ Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI, [Mediabunny](https
 - **Spotify** audio is protected, so the app downloads the same song from YouTube or SoundCloud. It may find another version.
 - **Spotify** playlists show only their first 100 songs.
 - Live, private, age-restricted and protected content can't be downloaded.
-- **PDF to Word** rebuilds each page, so forms and complex designs may change. Scanned pages become images.
+- **PDF to Word** rebuilds each page. Forms and formulas keep their design with the text in fixed frames, which are harder to edit. Scanned pages become images.
 - **Word files** need about 1 GB of free memory, so they may not open on old phones.
 - **Old DOC files** can't be opened or saved with a password. Use DOCX or PDF instead.
 - **Animated images** keep only their first frame.
