@@ -1,6 +1,6 @@
 # Guide for coding agents
 
-Next.js app that downloads media from YouTube, SoundCloud and Spotify links. It runs only on Vercel's free plan.
+Next.js app with three tools: it downloads media from YouTube, SoundCloud and Spotify links, edits images, and converts documents. It runs only on Vercel's free plan.
 
 ## Commands
 
@@ -9,7 +9,8 @@ Next.js app that downloads media from YouTube, SoundCloud and Spotify links. It 
 
 ## Rules
 
-- The server finds and relays media. All conversion happens in the browser, in `src/features/converter/worker`.
+- The server finds and relays media. All conversion happens in the browser, in the `worker` folder of each feature.
+- Images and documents never leave the device. Do not add routes for them.
 - API routes take ids, never media URLs. Accepting URLs would turn the app into an open proxy.
 - Do not bypass copy protection. Encrypted streams are refused.
 - Prefer platform APIs over new dependencies.
@@ -20,10 +21,11 @@ Next.js app that downloads media from YouTube, SoundCloud and Spotify links. It 
 
 ## Structure
 
-- `src/app` holds routes only. `src/features/converter` holds the whole feature.
+- `src/app` holds routes only. `src/features` has one folder for each tool: `audio`, `images` and `documents`.
 - `src/server` runs on the server only. Shared code goes in `src/components` and `src/lib`.
 - Files loaded by `node --test` use relative imports with the `.ts` extension.
-- Platform colours come from `data-source` on the root element, see `src/app/globals.css`.
+- Large engines are prepared by `scripts/engines.mjs`, which compresses them into `public/engines`. Get their address with `engineUrl`.
+- Colours come from `data-tool` and `data-source` on the root element, see `src/app/globals.css`.
 - daisyUI already uses class names such as `dock`, `swap` and `skeleton`. Do not reuse them.
 
 ## When a platform stops working
@@ -31,6 +33,13 @@ Next.js app that downloads media from YouTube, SoundCloud and Spotify links. It 
 - YouTube: compare `PLAYER_CLIENTS` in `src/server/youtube/index.ts` with yt-dlp's `_base.py`.
 - SoundCloud: check how `getClientId` finds the public key in `src/server/soundcloud/index.ts`.
 - Spotify: check the embed page data read in `src/server/spotify/parse.ts`.
+
+## Things that break easily
+
+- `@jsquash/avif/encode.js` starts threads that freeze the build. Import the encoder without threads, see `src/features/images/lib/encode.ts`.
+- LibreOffice freezes when a document needs more threads than it started with. `scripts/engines.mjs` changes both numbers.
+- pdf.js expects a page. Inside a worker it needs the factories in `src/features/documents/lib/pdf-read.ts`.
+- WebAssembly threads need the COOP and COEP headers in `next.config.ts`. Media from other sites needs `crossOrigin`.
 
 ## Working style
 
@@ -60,3 +69,21 @@ These rules favour caution over speed. Use judgment for trivial tasks.
 - Turn the task into a check that can pass or fail. For a bug, write a failing test first.
 - For tasks with several steps, state a short plan with a check for each step.
 - Repeat until every check passes.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

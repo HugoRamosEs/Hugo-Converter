@@ -42,7 +42,7 @@ You need [Git](https://git-scm.com) and [Node.js 26](https://nodejs.org).
 - Add interface text in English and Spanish, in `src/i18n/dictionaries`.
 - Keep comments to one or two lines, and explain why rather than what.
 - Use browser and Node.js APIs before adding a dependency.
-- Add or update a test in `tests/` when you change how links are read, songs are matched or formats are chosen.
+- Add or update a test in `tests/` when you change how links or files are read, songs are matched or formats are chosen.
 - Follow [Conventional Commits](https://www.conventionalcommits.org), for example `fix: retry blocked videos`.
 - Do not bypass copy protection. Those changes are not accepted.
 

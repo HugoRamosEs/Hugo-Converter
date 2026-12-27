@@ -4,7 +4,7 @@
 
 # Hugo Converter
 
-Paste a YouTube, SoundCloud or Spotify link and download the song, the video or the whole playlist.
+Download audio and video, edit and convert images, and work with Word and PDF files. All in the browser.
 
 [![CI](https://github.com/HugoRamosEs/Hugo-Converter/actions/workflows/ci.yml/badge.svg)](https://github.com/HugoRamosEs/Hugo-Converter/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -12,6 +12,10 @@ Paste a YouTube, SoundCloud or Spotify link and download the song, the video or 
 </div>
 
 ## Features
+
+### Audio
+
+Paste a link and download the song, the video or the whole playlist.
 
 | Platform | Content | Formats |
 | --- | --- | --- |
@@ -23,11 +27,27 @@ Paste a YouTube, SoundCloud or Spotify link and download the song, the video or 
 - Files include the title, artist and cover.
 - **MP3** goes from 128 to 320 kbps, with 320 as the default.
 - **M4A** is faster and keeps the original audio when it is AAC.
-- The interface is in English and Spanish, with light and dark themes.
+
+### Images
+
+- Convert one or several pictures to PNG, JPG, WebP, AVIF, ICO or BMP. HEIC, GIF and SVG files can be opened too.
+- Resize by percentage or pixels, with or without the original proportion.
+- Crop, straighten, turn, mirror and flip.
+- Remove the background.
+- Compress in three levels. PNG is always lossless.
+
+### Documents
+
+- Convert Word files (DOCX and DOC) to PDF.
+- Convert PDF files to Word, with their text, images, tables and columns.
+- Join Word and PDF files in one PDF, in the order you choose.
+- Protect PDF and DOCX files with a password, using AES-256.
+
+Images and documents never leave your device. The interface is in English and Spanish, with light and dark themes.
 
 ## Run it locally
 
-You need [Git](https://git-scm.com) and [Node.js 26](https://nodejs.org). There are no keys or environment variables to set.
+You need [Git](https://git-scm.com) and [Node.js 26](https://nodejs.org). There are no keys or environment variables to set. The first start downloads about 130 MB of models.
 
 ```bash
 git clone https://github.com/HugoRamosEs/Hugo-Converter.git
@@ -52,7 +72,7 @@ Open <http://localhost:3000>.
 
 Vercel then publishes `main` to production and `develop` to a preview address.
 
-The free plan is enough for personal use. Only YouTube downloads use its function traffic, about 10 GB a month.
+The free plan is enough for personal use. YouTube downloads use its function traffic, about 10 GB a month. Each device also downloads the document and background engines once, up to 150 MB.
 
 ## How it works
 
@@ -68,16 +88,26 @@ flowchart LR
 
 The server finds and relays media, and stores no files. The browser converts the audio and joins it with the video, which is never re-encoded.
 
+Images and documents are processed only in the browser. These engines are downloaded the first time they are needed, and then stay on the device:
+
+| Engine | Use | Download |
+| --- | --- | --- |
+| LibreOffice | Word files | 61 MB |
+| ormbg | Background removal | 30 to 90 MB |
+
+`scripts/engines.mjs` prepares them in `public/engines` before each start or build.
+
 | Folder | Content |
 | --- | --- |
 | `src/app` | Pages, styles and API routes |
-| `src/features/converter` | Components, hooks, download queue and conversion worker |
+| `src/features/audio`, `images`, `documents` | One folder for each tool, with its components, logic and workers |
 | `src/server` | Access to YouTube, SoundCloud and Spotify |
 | `src/i18n` | English and Spanish text |
 | `src/components`, `src/lib` | Shared code |
+| `scripts` | Preparation of the engines |
 | `tests` | Tests, run by Node.js |
 
-Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI and [Mediabunny](https://mediabunny.dev).
+Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI, [Mediabunny](https://mediabunny.dev), [jSquash](https://github.com/jamsinclair/jSquash), [ONNX Runtime](https://onnxruntime.ai), [PDF.js](https://mozilla.github.io/pdf.js/), [qpdf](https://qpdf.org) and [LibreOffice](https://www.libreoffice.org).
 
 ## Limitations
 
@@ -85,6 +115,10 @@ Built with Next.js, React, TypeScript, Tailwind CSS, daisyUI and [Mediabunny](ht
 - **Spotify** audio is protected, so the app downloads the same song from YouTube or SoundCloud. It may find another version.
 - **Spotify** playlists show only their first 100 songs.
 - Live, private, age-restricted and protected content can't be downloaded.
+- **PDF to Word** rebuilds each page, so forms and complex designs may change. Scanned pages become images.
+- **Word files** need about 1 GB of free memory, so they may not open on old phones.
+- **Old DOC files** can't be opened or saved with a password. Use DOCX or PDF instead.
+- **Animated images** keep only their first frame.
 
 ## Contributing
 
