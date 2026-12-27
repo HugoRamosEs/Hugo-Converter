@@ -198,7 +198,7 @@ export const en = {
     convert: { one: 'Convert to {format}', other: 'Convert {count} documents' },
     protectAction: { one: 'Protect the file', other: 'Protect {count} files' },
     joinAction: 'Join {count} files',
-    joined: 'Joined document',
+    joined: 'joined-document',
     engine: 'Getting Word ready, only this first time…',
     working: '{done} of {total} ready',
     failed: { one: '1 document could not be converted', other: '{count} documents could not be converted' },

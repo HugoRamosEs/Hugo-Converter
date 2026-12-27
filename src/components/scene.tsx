@@ -76,12 +76,6 @@ const ART = {
       <rect x="74" y="134" width="92" height="72" rx="12" fill="currentColor" />
     </>
   ),
-  video: (
-    <g fill="currentColor">
-      <rect x="22" y="84" width="196" height="124" rx="8" opacity="0.25" />
-      <path d="M98 116v60a5 5 0 0 0 8 4l46-30a5 5 0 0 0 0-8l-46-30a5 5 0 0 0-8 4Z" />
-    </g>
-  ),
   wave: WAVE.map(({ height, x }) => <rect key={x} x={x} y={146 - height / 2} width="12" height={height} rx="6" fill="currentColor" />),
   youtube: <Brand source="youtube" />,
   soundcloud: <Brand source="soundcloud" />,
