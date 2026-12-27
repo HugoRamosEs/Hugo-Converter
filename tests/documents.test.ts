@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { strToU8, zipSync } from 'fflate'
 import officeCrypto from 'officecrypto-tool'
 import { writeDocx } from '../src/features/documents/lib/docx-write.ts'
+import { openDocx, WORD } from '../src/features/documents/lib/docx-file.ts'
+import { joinDocx } from '../src/features/documents/lib/docx-join.ts'
 import { protectDocx, unlockDocx } from '../src/features/documents/lib/encryption.ts'
+import { framesOf } from '../src/features/documents/lib/exact.ts'
 import { findFigures } from '../src/features/documents/lib/figures.ts'
 import { identify } from '../src/features/documents/lib/inspect.ts'
 import { layOut, type Paragraph } from '../src/features/documents/lib/layout.ts'
 import type { PageContent, TextPiece } from '../src/features/documents/lib/page.ts'
-import { actionFor, outputName, suggested } from '../src/features/documents/lib/plan.ts'
+import { actionFor, joinedName, needsEngine, outputName, suggested } from '../src/features/documents/lib/plan.ts'
 import type { Inspected } from '../src/features/documents/lib/tasks.ts'
+import { parseXml, writeXml } from '../src/features/documents/lib/xml.ts'
 
 const BODY = { font: 'Arial', size: 10, bold: false, italic: false, color: '000000' }
 const PAGE: PageContent = { width: 600, height: 800, texts: [], lines: [], fills: [], pictures: [] }
@@ -45,7 +50,7 @@ test('looks at the content of a file and not at its name', () => {
 
 test('suggests the usual conversion and knows when there is nothing to do', () => {
   const pdf: Inspected = { format: 'pdf', locked: false }
-  const settings = { output: 'pdf', join: false, protect: false, password: '' } as const
+  const settings = { output: 'pdf', join: false, name: '', protect: false, password: '' } as const
   assert.equal(suggested(['docx', 'doc']).output, 'pdf')
   assert.equal(suggested(['pdf']).output, 'docx')
   assert.deepEqual([suggested(['pdf', 'docx']).output, suggested(['pdf', 'docx']).join], ['pdf', true])
@@ -58,14 +63,29 @@ test('suggests the usual conversion and knows when there is nothing to do', () =
   assert.equal(outputName('My: report.v2.docx', 'pdf'), 'My report.v2.pdf')
 })
 
-test('joins the lines of a paragraph and the halves of a word', () => {
+test('joins in any format, with the name that was written', () => {
+  const settings = { output: 'docx', join: true, name: '', protect: false, password: '' } as const
+  assert.equal(actionFor([{ format: 'pdf', locked: false }, { format: 'docx', locked: false }], settings), 'join')
+  assert.equal(needsEngine([{ format: 'pdf', locked: false }, { format: 'docx', locked: false }], settings), false)
+  assert.equal(needsEngine([{ format: 'docx', locked: false }, { format: 'docx', locked: false }], { ...settings, output: 'doc' }), true)
+  assert.equal(joinedName(settings, 'Joined'), 'Joined.docx')
+  assert.equal(joinedName({ ...settings, name: ' Report 2.5: May.pdf ' }, 'Joined'), 'Report 2.5 May.docx')
+})
+
+test('what is not changed in an XML file stays the same', () => {
+  const source = '<?xml version="1.0"?>\n<!-- a > b --><w:a x="1 > 0" y="&quot;"><b/> text &amp; <![CDATA[<c>]]></w:a>'
+  assert.equal(writeXml(parseXml(source)), source)
+  assert.throws(() => parseXml('<a><b></a>'))
+})
+
+test('joins the lines of a paragraph and marks where a word was broken', () => {
   const texts = [
     piece('This is the first line of a para-', 50, 100, 500),
     piece('graph that goes on until it', 50, 112, 500),
     piece('ends.', 50, 124, 30),
     piece('A new one starts here.', 50, 136, 120),
   ]
-  assert.deepEqual(textsOf({ ...PAGE, texts }), ['This is the first line of a paragraph that goes on until it ends.', 'A new one starts here.'])
+  assert.deepEqual(textsOf({ ...PAGE, texts }), ['This is the first line of a para\u00adgraph that goes on until it ends.', 'A new one starts here.'])
 })
 
 test('keeps the number of a note on its line, as raised text', () => {
@@ -105,8 +125,68 @@ test('a drawing becomes a picture, but a table does not', () => {
   assert.equal(findFigures(shapes.map((shape) => ({ ...shape, complex: false })), [], PAGE).length, 0)
 })
 
+test('makes each line as wide as in the PDF, whatever the font of Word', () => {
+  const texts = [piece('Wide text', 50, 100, 45, { natural: 54, space: 3 }), piece('far', 104, 100, 15, { natural: 15, space: 3 })]
+  const [paragraph] = paragraphsIn({ ...PAGE, texts })
+  assert.deepEqual(paragraph!.runs.map(({ text, spacing }) => [text, spacing]), [['Wide text', -1], [' ', 6], ['far', undefined]])
+})
+
+test('leaves a justified line alone when Word breaks it at the same word', () => {
+  const texts = [100, 112, 124].map((y) => piece('Justified lines of a long text', 50, y, 200, { natural: 190, space: 3 }))
+  assert.equal(paragraphsIn({ ...PAGE, texts })[0]!.runs[0]!.spacing, undefined)
+})
+
+test('a form keeps every line in its place', () => {
+  const lines = [100, 150, 200].map((y) => line(50, y, 200, 0)).concat([50, 150, 250].map((x) => line(x, 100, 0, 100)))
+  const texts = [120, 135, 150, 165].map((y) => piece('Beside the table', 300, y, 80))
+  assert.equal(layOut({ ...PAGE, lines, texts }).tangled, true)
+  assert.equal(layOut({ ...PAGE, texts }).tangled, false)
+  const frames = framesOf({ ...PAGE, lines, texts: [...texts, piece('Away', 60, 420, 30), piece('∑', 60, 500, 9, { sign: true })] })
+  assert.deepEqual(frames.map(({ x, paragraphs }) => [x, paragraphs.length]), [[300, 4], [60, 1]])
+})
+
 test('writes a Word file with the text of every page', async () => {
   const page = layOut({ ...PAGE, texts: [piece('Hello', 50, 100, 30)] })
-  const file = await writeDocx([page, page])
+  const background = { x: 0, y: 0, width: 600, height: 800, data: new Uint8Array(8), type: 'png' as const }
+  const file = await writeDocx([page, { width: 600, height: 800, background, frames: framesOf({ ...PAGE, texts: [piece('Hello', 50, 100, 30)] }) }])
   assert.deepEqual(identify(file), { format: 'docx', locked: false })
+})
+
+const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const relations = (...items: [string, string, string][]): string =>
+  `<Relationships>${items.map(([id, kind, target]) => `<Relationship Id="${id}" Type="${R}/${kind}" Target="${target}"/>`).join('')}</Relationships>`
+
+/** Small Word file with a style, a list, a note, a header and a link to a place of the document. */
+function wordFile(name: string, size: number) {
+  const xmlns = `xmlns:w="${WORD}" xmlns:r="${R}"`
+  const parts = {
+    '[Content_Types].xml': '<Types><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>',
+    '_rels/.rels': relations(['rId1', 'officeDocument', 'word/document.xml']),
+    'word/_rels/document.xml.rels': relations(['rId1', 'styles', 'styles.xml'], ['rId2', 'numbering', 'numbering.xml'], ['rId3', 'footnotes', 'footnotes.xml'], ['rId4', 'header', 'header1.xml']),
+    'word/styles.xml': `<w:styles ${xmlns}><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="${size}"/></w:rPr></w:style></w:styles>`,
+    'word/numbering.xml': `<w:numbering ${xmlns}><w:abstractNum w:abstractNumId="0"/><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`,
+    'word/footnotes.xml': `<w:footnotes ${xmlns}><w:footnote w:type="separator" w:id="0"/><w:footnote w:id="1"><w:p/></w:footnote></w:footnotes>`,
+    'word/header1.xml': `<w:hdr ${xmlns}><w:p><w:r><w:t>Header ${name}</w:t></w:r></w:p></w:hdr>`,
+    'word/document.xml': `<w:document ${xmlns}><w:body><w:p><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr><w:bookmarkStart w:id="1" w:name="start"/><w:r><w:t>${name}</w:t><w:footnoteReference w:id="1"/></w:r><w:bookmarkEnd w:id="1"/><w:hyperlink w:anchor="start"/></w:p><w:sectPr><w:headerReference w:type="default" r:id="rId4"/><w:type w:val="continuous"/></w:sectPr></w:body></w:document>`,
+  }
+  return openDocx(zipSync(Object.fromEntries(Object.entries(parts).map(([path, text]) => [path, strToU8(text)]))))!
+}
+
+test('joined Word files keep their own style, list, note, header and links', () => {
+  const file = openDocx(joinDocx([wordFile('one', 20), wordFile('two', 30)]))!
+  const text = writeXml(file.root(file.main))
+  const second = text.slice(text.indexOf('</w:p>') + 6)
+  assert.match(text, /<w:p><w:pPr>.*<w:sectPr>.*<\/w:sectPr><\/w:pPr>.*one/)
+  for (const expected of ['<w:pStyle w:val="Normal_2"/>', '<w:numId w:val="3"/>', '<w:footnoteReference w:id="3"/>', 'w:name="start_2"', 'w:anchor="start_2"', '<w:type w:val="nextPage"/>']) assert.ok(second.includes(expected), expected)
+
+  assert.match(writeXml(file.root(file.part('styles')!)), /Normal_2.*<w:sz w:val="30"\/>/)
+  assert.match(writeXml(file.root(file.part('numbering')!)), /<w:abstractNum w:abstractNumId="2"\/><w:num w:numId="1">.*<w:num w:numId="3"><w:abstractNumId w:val="2"\/>/)
+  const headers = file.relations(file.main).filter(({ kind }) => kind === 'header').map(({ target }) => writeXml(file.root(target)).includes('Header two'))
+  assert.deepEqual(headers, [false, true])
+})
+
+test('a document without header does not repeat the one before', async () => {
+  const plain = openDocx(await writeDocx([layOut({ ...PAGE, texts: [piece('Plain', 50, 100, 30)] })]))!
+  const file = openDocx(joinDocx([wordFile('one', 20), plain]))!
+  assert.match(writeXml(file.root(file.main)), /Plain.*<w:headerReference w:type="default" r:id="part2_header"\/>/)
 })

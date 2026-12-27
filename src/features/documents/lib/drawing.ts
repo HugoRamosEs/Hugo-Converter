@@ -65,20 +65,23 @@ function boxOf(matrix: Matrix, x1: number, y1: number, x2: number, y2: number): 
 
 const colorOf = (value: unknown): string => (typeof value === 'string' && /^#[\da-f]{6}$/i.test(value) ? value.slice(1) : BLACK)
 
+const SIGNS = /cmex|cmsy|msam|msbm|dingbat|wingding|webding/i
+
 /** Real name, weight and slant of a font. Embedded ones have a prefix, such as "ABCDEF+Calibri-Bold". */
-export function fontNameOf(page: PDFPageProxy, id: string): Pick<TextStyle, 'font' | 'bold' | 'italic'> {
-  const font = page.commonObjs.has(id) ? (page.commonObjs.get(id) as { name?: string; bold?: boolean; black?: boolean; italic?: boolean }) : {}
+export function fontNameOf(page: PDFPageProxy, id: string): { face: Pick<TextStyle, 'font' | 'bold' | 'italic'>; generic: string; sign: boolean } {
+  const font = page.commonObjs.has(id) ? (page.commonObjs.get(id) as { name?: string; bold?: boolean; black?: boolean; italic?: boolean; fallbackName?: string }) : {}
   const name = (font.name ?? '').replace(/^[A-Z]{6}\+/, '')
-  return {
+  const face = {
     font: familyOf(name),
     bold: Boolean(font.bold || font.black) || /bold|black|heavy|demi|medi(?!um)|cmbx|-(bd|blk|hv)/i.test(name),
     italic: Boolean(font.italic) || /ital|obli|cmti|cmmi|-(?:it|bdit)\b/i.test(name),
   }
+  return { face, generic: font.fallbackName ?? '', sign: SIGNS.test(name) }
 }
 
 /** Families that every Word has, for fonts whose name says nothing useful. */
 const KNOWN: [RegExp, string][] = [
-  [/^(cmr|cmb|cmti|sfrm|lmroman|nimbusrom|times|tinos|liberationserif)/i, 'Times New Roman'],
+  [/^(cmr|cmb|cmti|cmmi|cmsy|cmex|msam|msbm|sfrm|lmroman|nimbusrom|times|tinos|liberationserif)/i, 'Times New Roman'],
   [/^(cmtt|sftt|lmmono|nimbusmon|courier|cousine|liberationmono)/i, 'Courier New'],
   [/^(cmss|lmsans|nimbussan|helvetica|swiss|univers|franklin|itcfranklin|arial|arimo|liberationsans)/i, 'Arial'],
   [/^carlito/i, 'Calibri'],
@@ -111,11 +114,24 @@ export async function readDrawing(page: PDFPageProxy, { fnArray, argsArray }: PD
   }
 }
 
+/** Leaves the level text out of a painting, but not the signs. The list it gets has its own order, so it is followed again. */
+export function skipText(viewport: number[], isSign: (font: string) => boolean): (index: number, list: PDFOperatorList) => boolean {
+  const reader = new DrawingReader(viewport as Matrix)
+  let followed = 0
+  return (index, { fnArray, argsArray }) => {
+    for (; followed <= index; followed++) reader.follow(fnArray[followed]!, (argsArray[followed] ?? []) as unknown[])
+    return fnArray[index] !== OPS.showText || !reader.level || isSign(reader.font)
+  }
+}
+
 class DrawingReader {
   readonly lines: (Box & { color: string })[] = []
   readonly fills: (Box & { color: string })[] = []
   readonly images: { source: unknown; transform: Matrix }[] = []
   readonly shapes: Shape[] = []
+  /** True when the last text was level, and not turned like a stamp. */
+  level = true
+  font = ''
   shown = 0
   hidden = 0
   #state: State
@@ -164,7 +180,10 @@ class DrawingReader {
         this.#line = [1, 0, 0, 1, 0, 0]
         this.#text = this.#line
       },
-      [OPS.setFont]: ([, size]) => (this.#size = size as number),
+      [OPS.setFont]: ([font, size]) => {
+        this.font = font as string
+        this.#size = size as number
+      },
       [OPS.setLeading]: ([value]) => (this.#leading = -(value as number)),
       [OPS.setCharSpacing]: ([value]) => (this.#letterSpace = value as number),
       [OPS.setWordSpacing]: ([value]) => (this.#wordSpace = value as number),
@@ -201,6 +220,7 @@ class DrawingReader {
     }
     const place = multiply(matrix, this.#text)
     this.#texts.push({ x: place[4], y: place[5], width: advance * this.#stretch * Math.hypot(place[0], place[1]), color: fill })
+    this.level = Math.abs(place[1]) <= Math.abs(place[0])
     this.#text = multiply(this.#text, [1, 0, 0, 1, advance * this.#stretch, 0])
     if (hidden) this.hidden += glyphs.length
     else this.shown += glyphs.length

@@ -4,7 +4,7 @@ import type { DocumentFormat, Progress } from './tasks.ts'
 
 const PARTS = [
   { url: engineUrl('office/soffice.wasm'), size: 147_416_331 },
-  { url: engineUrl('office/soffice.data'), size: 99_735_918 },
+  { url: engineUrl('office/soffice.data'), size: 55_580_956 },
 ]
 
 interface Reply {
@@ -53,13 +53,17 @@ async function start(onProgress: (progress: Progress) => void): Promise<Worker> 
   return worker
 }
 
-/** Converts a Word file with LibreOffice, which stays loaded for the next one. */
-export async function convertOffice(data: Uint8Array, { from, to }: Conversion, onProgress: (progress: Progress) => void): Promise<Uint8Array> {
+/** Starts LibreOffice, which stays loaded for the next files. */
+export function prepareOffice(onProgress: (progress: Progress) => void): Promise<Worker> {
   engine ??= start(onProgress)
-  const worker = await engine.catch((error: unknown) => {
+  return engine.catch((error: unknown) => {
     engine = undefined
     throw error
   })
+}
+
+export async function convertOffice(data: Uint8Array, { from, to }: Conversion, onProgress: (progress: Progress) => void): Promise<Uint8Array> {
+  const worker = await prepareOffice(onProgress)
   try {
     const { data: result } = await ask(worker, { type: 'convert', inputData: data, inputExt: from, outputFormat: to }, ['result'])
     return result!

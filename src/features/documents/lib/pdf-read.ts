@@ -2,11 +2,15 @@ import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
 import type { TextItem } from 'pdfjs-dist/types/src/display/api'
 import { AppError } from '../../../lib/errors.ts'
-import { fontNameOf, readDrawing, type DrawnPicture } from './drawing.ts'
+import { fontNameOf, readDrawing, skipText, type DrawnPicture } from './drawing.ts'
 import { findFigures, holds } from './figures.ts'
-import { contains, type Box, type PageContent, type Picture, type TextPiece } from './page.ts'
+import { chooseFont, measure } from './fonts.ts'
+import { contains, unite, type Box, type PageContent, type Picture, type TextPiece } from './page.ts'
 
 const PHOTO_SCALE = 2
+/** The lines of a form need more detail. */
+const BACKGROUND_SCALE = 3
+const TURNED_GAP = 12
 /** A page with less text than this is a scan or a drawing. */
 const MIN_TEXT = 12
 const MONOSPACE = 'Courier New'
@@ -51,8 +55,12 @@ class WorkerFilterFactory {
 export async function openPdf(data: Uint8Array, engineUrl: (name: string) => string): Promise<{ pdf: PDFDocumentProxy; close: () => void }> {
   // The library only starts its own worker from a page.
   const port = new Worker(engineUrl('pdf/worker.mjs'), { type: 'module' })
+  // A worker that does not load would leave the library waiting for ever.
+  const lost = new Promise<never>((_, reject) => {
+    port.onerror = () => reject(new AppError('network'))
+  })
   try {
-    const pdf = await pdfjs.getDocument({
+    const reading = pdfjs.getDocument({
       data,
       worker: pdfjs.PDFWorker.create({ port }),
       // The names of the fonts are only sent when this is set.
@@ -66,10 +74,12 @@ export async function openPdf(data: Uint8Array, engineUrl: (name: string) => str
       FilterFactory: WorkerFilterFactory,
       useWorkerFetch: true,
       verbosity: pdfjs.VerbosityLevel.ERRORS,
-    }).promise
+    })
+    const pdf = await Promise.race([reading.promise, lost])
     return { pdf, close: () => port.terminate() }
   } catch (error) {
-    throw new AppError('unreadable', { cause: error })
+    port.terminate()
+    throw error instanceof AppError ? error : new AppError('unreadable', { cause: error })
   }
 }
 
@@ -98,13 +108,45 @@ async function exportPicture({ box, bitmap, transform: [a, b, c, d, e, f] }: Dra
   return { ...box, ...(await toFile(context, isOpaque(context))) }
 }
 
-/** Paints an area of the page as one picture. */
-async function photograph(page: PDFPageProxy, area: Box): Promise<Picture> {
-  const viewport = page.getViewport({ scale: PHOTO_SCALE, offsetX: -area.x * PHOTO_SCALE, offsetY: -area.y * PHOTO_SCALE })
-  const context = new OffscreenCanvas(Math.round(area.width * PHOTO_SCALE), Math.round(area.height * PHOTO_SCALE)).getContext('2d', { alpha: false })!
-  await page.render({ canvas: null, canvasContext: context as unknown as CanvasRenderingContext2D, viewport, background: '#fff' }).promise
-  return { ...area, ...(await toFile(context, true)) }
+interface PhotoOptions {
+  scale?: number
+  /** JPG is only for photos: it blurs lines. */
+  photo?: boolean
+  /** Leaves the text out, except the turned one. */
+  textless?: boolean
 }
+
+/** Paints an area of the page as one picture. */
+async function photograph(page: PDFPageProxy, area: Box, { scale = PHOTO_SCALE, photo = true, textless }: PhotoOptions = {}): Promise<Picture> {
+  const viewport = page.getViewport({ scale, offsetX: -area.x * scale, offsetY: -area.y * scale })
+  const context = new OffscreenCanvas(Math.round(area.width * scale), Math.round(area.height * scale)).getContext('2d', { alpha: false })!
+  const operationsFilter = textless ? skipText(viewport.transform as number[], (font) => fontNameOf(page, font).sign) : undefined
+  await page.render({ canvas: null, canvasContext: context as unknown as CanvasRenderingContext2D, viewport, background: '#fff', operationsFilter }).promise
+  return { ...area, ...(await toFile(context, photo)) }
+}
+
+type TextMatrix = [number, number, number, number, number, number]
+
+/** Areas of the text that is not level, such as a stamp on the side. Pieces of the same text go together. */
+function turnedAreas(items: TextItem[], viewport: number[], page: { width: number; height: number }): Box[] {
+  const boxes = items.flatMap(({ str, transform, width }): Box[] => {
+    const [a, b, c, d, e, f] = pdfjs.Util.transform(viewport, transform) as TextMatrix
+    if (!str.trim() || Math.abs(b) <= Math.abs(a)) return []
+    const reach = width / Math.hypot(a, b)
+    const box = unite([[0, 0], [reach, 0], [0, 1], [reach, 1], [0, -0.3]].map(([x, y]) => ({ x: e + a * x! + c * y!, y: f + b * x! + d * y!, width: 0, height: 0 })))
+    return box.x >= 0 && box.y >= 0 && box.x + box.width <= page.width && box.y + box.height <= page.height ? [box] : []
+  })
+  return boxes.reduce<Box[]>((areas, box) => {
+    const near = areas.filter((area) => area.x < box.x + box.width + TURNED_GAP && box.x < area.x + area.width + TURNED_GAP && area.y < box.y + box.height + TURNED_GAP && box.y < area.y + area.height + TURNED_GAP)
+    return [...areas.filter((area) => !near.includes(area)), unite([box, ...near])]
+  }, [])
+}
+
+const ACCENTS: Record<string, string> = { '`': '\u0300', '´': '\u0301', 'ˆ': '\u0302', '˜': '\u0303', '¨': '\u0308', '¸': '\u0327' }
+
+/** Some programs, such as TeX, paint an accent and then its letter. */
+const joinAccents = (text: string): string =>
+  text.replace(/([`´ˆ˜¨¸]) ?([a-zı])/gi, (_, accent: string, letter: string) => (letter.replace('ı', 'i') + ACCENTS[accent]!).normalize('NFC'))
 
 async function linksOf(page: PDFPageProxy, toPage: (box: number[]) => Box): Promise<{ box: Box; url: string }[]> {
   const annotations = (await page.getAnnotations()) as { subtype?: string; url?: string; rect: number[] }[]
@@ -123,17 +165,25 @@ export async function readPage(page: PDFPageProxy): Promise<PageContent> {
   const [operators, { items }, links] = await Promise.all([page.getOperatorList(), page.getTextContent(), linksOf(page, toPage)])
   const drawing = await readDrawing(page, operators, viewport.transform as number[])
 
+  const names = [...new Set((items as TextItem[]).map(({ fontName }) => fontName))]
+  const fonts = new Map(await Promise.all(names.map(async (name) => {
+    const { face, generic, sign } = fontNameOf(page, name)
+    return [name, { ...(await chooseFont(face, generic)), sign }] as const
+  })))
+
   const texts = (items as TextItem[]).flatMap((item): TextPiece[] => {
-    if (!item.str.trim() || !item.width) return []
-    const [a, b, c, d, e, f] = pdfjs.Util.transform(viewport.transform, item.transform) as [number, number, number, number, number, number]
-    // Turned text, such as a stamp on the side, has no place in a paragraph.
+    const text = joinAccents(item.str)
+    if (!text.trim() || !item.width) return []
+    const [a, b, c, d, e, f] = pdfjs.Util.transform(viewport.transform, item.transform) as TextMatrix
+    // Turned text has no place in a paragraph.
     if (Math.abs(b) > Math.abs(a)) return []
     const size = Math.round(Math.hypot(c, d) * 2) / 2
-    const font = fontNameOf(page, item.fontName)
+    const font = fonts.get(item.fontName)!
     const link = links.find(({ box }) => contains(box, e + item.width / 2, f - size * 0.3))
     // The usual fonts of this kind are wider than those of a PDF.
-    const fitted = font.font === MONOSPACE ? Math.min(size, item.width / item.str.length / MONOSPACE_WIDTH) : size
-    return [{ ...font, text: item.str, size: fitted, x: e, y: f, width: item.width, color: drawing.colorAt(e, f), link: link?.url }]
+    const fitted = font.font === MONOSPACE ? Math.min(size, item.width / text.length / MONOSPACE_WIDTH) : size
+    const style = { ...font, size: fitted }
+    return [{ ...style, text, x: e, y: f, width: item.width, color: drawing.colorAt(e, f), link: link?.url, natural: measure(text, style), space: measure(' ', style) }]
   })
 
   const length = texts.reduce((sum, { text }) => sum + text.length, 0)
@@ -144,7 +194,8 @@ export async function readPage(page: PDFPageProxy): Promise<PageContent> {
   const isLoose = (box: Box) => !figures.some((figure) => contains(figure, box.x + box.width / 2, box.y + box.height / 2))
   // Under recognised text there is a scan of the same text, which would show twice.
   const visible = drawing.pictures.filter(({ box }) => isLoose(box) && (!drawing.hiddenText || box.width * box.height < width * height * 0.8))
-  const pictures = await Promise.all([...visible.map(exportPicture), ...figures.map((figure) => photograph(page, figure))])
+  const stamps = turnedAreas(items as TextItem[], viewport.transform as number[], { width, height }).filter(isLoose)
+  const pictures = await Promise.all([...visible.map(exportPicture), ...[...figures, ...stamps].map((area) => photograph(page, area))])
   drawing.pictures.forEach(({ bitmap }) => bitmap.close())
   return {
     width,
@@ -153,5 +204,6 @@ export async function readPage(page: PDFPageProxy): Promise<PageContent> {
     lines: drawing.lines.filter(isLoose),
     fills: drawing.fills.filter(isLoose),
     pictures,
+    paintBackground: () => photograph(page, { x: 0, y: 0, width, height }, { scale: BACKGROUND_SCALE, photo: drawing.pictures.length > 0, textless: true }),
   }
 }

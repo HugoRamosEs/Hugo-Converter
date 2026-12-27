@@ -1,16 +1,27 @@
 import { engineUrl } from '../../../lib/engines.ts'
+import { AppError } from '../../../lib/errors.ts'
 import { serve } from '../../../lib/worker-host.ts'
 import { identify } from '../lib/inspect.ts'
-import { convertOffice, type Conversion } from '../lib/office.ts'
+import { convertOffice, prepareOffice, type Conversion } from '../lib/office.ts'
+import { openDocx, type WordFile } from '../lib/docx-file.ts'
 import { protectDocx, unlockDocx } from '../lib/encryption.ts'
 import { inspectPdf, joinPdfs, protectPdf, unlockPdf } from '../lib/qpdf.ts'
 import { MIME, type ConvertTask, type DocumentFormat, type DocumentResult, type DocumentTask, type Inspected, type JoinTask, type Progress } from '../lib/tasks.ts'
 
 type Report = (progress: Progress) => void
 
-serve<DocumentTask, DocumentResult, Progress>((task, onProgress) => {
-  if (task.type === 'inspect') return inspect(task.file)
-  return task.type === 'join' ? join(task) : convert(task, onProgress)
+serve<DocumentTask, DocumentResult, Progress>(async (task, onProgress) => {
+  switch (task.type) {
+    case 'inspect':
+      return inspect(task.file)
+    case 'join':
+      return join(task, onProgress)
+    case 'convert':
+      return convert(task, onProgress)
+    case 'prepare':
+      await prepareOffice(onProgress)
+      return undefined
+  }
 })
 
 const bytesOf = async (file: Blob): Promise<Uint8Array> => new Uint8Array(await file.arrayBuffer())
@@ -21,8 +32,21 @@ async function inspect(file: File): Promise<Inspected> {
   return found.format === 'pdf' ? { ...found, ...(await inspectPdf(data)) } : found
 }
 
-async function join({ files, newPassword }: JoinTask): Promise<Blob> {
-  return finish(await joinPdfs(await Promise.all(files.map(bytesOf))), 'pdf', newPassword)
+async function join({ files, to, newPassword }: JoinTask, onProgress: Report): Promise<Blob> {
+  const parts = await Promise.all(files.map(bytesOf))
+  if (to === 'pdf') return finish(await joinPdfs(parts), to, newPassword)
+  const { joinDocx } = await import('../lib/docx-join.ts')
+  const opened: WordFile[] = []
+  for (const part of parts) opened.push(openDocx(part) ?? (await rewrite(part, onProgress)))
+  const docx = joinDocx(opened)
+  return finish(to === 'docx' ? docx : await convertOffice(docx, { from: 'docx', to }, onProgress), to, newPassword)
+}
+
+/** LibreOffice writes the unusual Word files again in the common way. */
+async function rewrite(data: Uint8Array, onProgress: Report): Promise<WordFile> {
+  const file = openDocx(await convertOffice(data, { from: 'docx', to: 'docx' }, onProgress))
+  if (!file) throw new AppError('unreadable')
+  return file
 }
 
 async function convert({ file, from, to, password, newPassword }: ConvertTask, onProgress: Report): Promise<Blob> {
@@ -55,12 +79,15 @@ async function finish(data: Uint8Array, format: DocumentFormat, password?: strin
 
 /** Writes a Word file from the pages of a PDF. */
 async function rebuild(data: Uint8Array, onProgress: Report): Promise<Uint8Array> {
-  const [{ openPdf, readPage }, { layOut }, { writeDocx }] = await Promise.all([import('../lib/pdf-read.ts'), import('../lib/layout.ts'), import('../lib/docx-write.ts')])
+  const [{ openPdf, readPage }, { layOut }, { framesOf }, { writeDocx }] = await Promise.all([import('../lib/pdf-read.ts'), import('../lib/layout.ts'), import('../lib/exact.ts'), import('../lib/docx-write.ts')])
   const { pdf, close } = await openPdf(data, engineUrl)
   const pages = []
   for (let number = 1; number <= pdf.numPages; number++) {
     const page = await pdf.getPage(number)
-    pages.push(layOut(await readPage(page)))
+    const content = await readPage(page)
+    const layout = layOut(content)
+    // Forms and formulas mix texts and lines in ways that paragraphs cannot follow.
+    pages.push(layout.tangled ? { width: content.width, height: content.height, background: await content.paintBackground!(), frames: framesOf(content) } : layout)
     page.cleanup()
     onProgress({ engine: false, value: number / pdf.numPages })
   }

@@ -26,15 +26,21 @@ export interface ConvertTask {
   newPassword?: string
 }
 
-/** Turns several PDF files into one. */
+/** Turns several files into one. They all are PDF or DOCX. */
 export interface JoinTask {
   type: 'join'
   files: Blob[]
+  to: DocumentFormat
   newPassword?: string
 }
 
-export type DocumentTask = InspectTask | ConvertTask | JoinTask
-export type DocumentResult = Inspected | Blob
+/** Starts the Word engine before it is needed, so the wait is shorter. */
+export interface PrepareTask {
+  type: 'prepare'
+}
+
+export type DocumentTask = InspectTask | ConvertTask | JoinTask | PrepareTask
+export type DocumentResult = Inspected | Blob | undefined
 
 export interface Progress {
   /** True while the Word engine downloads, which only happens once. */

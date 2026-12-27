@@ -4,8 +4,10 @@ import { findTables, type Grid } from './tables.ts'
 export type Align = 'left' | 'center' | 'right' | 'justify'
 
 export interface Run extends TextStyle {
-  /** A tab jumps to the next stop. */
+  /** A tab jumps to the next stop. A soft hyphen is where the PDF broke a word. */
   text: string
+  /** Points added after each letter, so the line is as wide as in the PDF. */
+  spacing?: number
 }
 
 export interface Paragraph {
@@ -30,6 +32,8 @@ export interface Table {
   indent: number
   grid: Grid
   cells: { paragraphs: Paragraph[]; shade?: string }[]
+  /** Height that its text needs beyond the one it has in the PDF. */
+  overflow: number
 }
 
 export interface Figure {
@@ -37,8 +41,8 @@ export interface Figure {
   before: number
   indent: number
   picture: Picture
-  /** Set when it shares its place with text, so it keeps its exact position. */
-  floating?: 'beside' | 'behind'
+  /** True when it shares its place with text, so it keeps its exact position. */
+  floating: boolean
 }
 
 /** Horizontal line across the text. */
@@ -67,10 +71,12 @@ export interface PageLayout {
   height: number
   margin: { top: number; right: number; bottom: number; left: number }
   bands: Band[]
+  /** True for forms and formulas, whose parts are not a list of blocks one under another. */
+  tangled: boolean
 }
 
 /** Text on the same baseline, with no wide gaps. */
-interface Line extends Box {
+export interface Line extends Box {
   pieces: TextPiece[]
   baseline: number
   size: number
@@ -83,8 +89,14 @@ const BULLET = /^([•◦▪■●○–—*-]|\(?(\d{1,3}|[a-zA-Z])[.)])\s+/
 const LARGEST_MARGIN = 72
 /** Below it printers cut the page. Smaller than usual, because Word may need a little more room than the PDF. */
 const BOTTOM_MARGIN = 12
-/** Some text takes one more line in Word, so the empty spaces give it a little of theirs. */
-const SPACE_SCALE = 0.92
+/** Word stores the space between letters in twentieths of a point. */
+const TWIP = 0.05
+/** A page whose text would move down more than this, in points, is kept as it is. */
+const DRIFT = 8
+/** Lines next to a table that make a page a form. */
+const MIN_BESIDE = 3
+/** Room that lines without a common edge get on their right, so rounding never breaks them. */
+const SLACK = 1.5
 /** Part of a line that is above its baseline, in Word. */
 const ASCENT = 0.8
 const SINGLE_PITCH = 1.17
@@ -99,7 +111,7 @@ function makeLine(pieces: TextPiece[]): Line {
 }
 
 /** Puts small raised or lowered texts, such as the number of a note, on the line of the text next to them. */
-function settle(texts: TextPiece[]): TextPiece[] {
+export function settle(texts: TextPiece[]): TextPiece[] {
   const settled: TextPiece[] = []
   const hosts = (text: TextPiece, host: TextPiece, gap: number): boolean =>
     text.size < host.size * 0.85 &&
@@ -114,21 +126,23 @@ function settle(texts: TextPiece[]): TextPiece[] {
   return settled
 }
 
-/** Joins the pieces that share a baseline, and splits them again where the gap is too wide for a space. */
+/** Joins the pieces that share a baseline, and splits them again where the gap is too wide for a space or they overlap. */
 export function linesOf(texts: TextPiece[]): Line[] {
   const rows: TextPiece[][] = []
-  for (const text of settle(texts).toSorted((a, b) => a.y - b.y)) {
+  for (const text of texts.toSorted((a, b) => a.y - b.y)) {
     const row = rows.findLast((candidate) => Math.abs(candidate[0]!.y - text.y) < Math.min(candidate[0]!.size, text.size) * 0.35)
     if (row) row.push(text)
     else rows.push([text])
   }
   return rows.flatMap((row) => {
     const lines: TextPiece[][] = []
-    let end = -Infinity
     for (const piece of row.toSorted((a, b) => a.x - b.x)) {
-      if (piece.x - end > Math.max(piece.size * 1.2, COLUMN_GAP)) lines.push([])
-      lines.at(-1)!.push(piece)
-      end = Math.max(end, right(piece))
+      const line = lines.findLast((candidate) => {
+        const gap = piece.x - right(candidate.at(-1)!)
+        return gap <= Math.max(piece.size * 1.2, COLUMN_GAP) && gap > -piece.size * 0.5
+      })
+      if (line) line.push(piece)
+      else lines.push([piece])
     }
     return lines.map(makeLine)
   })
@@ -150,8 +164,29 @@ function findGutter(lines: Line[]): { x: number; width: number } | undefined {
   return undefined
 }
 
-/** Cuts the page in horizontal bands, so a title above two columns stays whole. */
-function splitBands(lines: Line[]): { lines: Line[]; gutter?: { x: number; width: number } }[] {
+interface LineBand {
+  lines: Line[]
+  gutter?: { x: number; width: number }
+}
+
+/** Puts neighbours without columns back together. */
+const joinBands = (bands: LineBand[]): LineBand[] =>
+  bands.reduce<LineBand[]>((joined, band) => {
+    const last = joined.at(-1)
+    if (last && !last.gutter && !band.gutter) last.lines.push(...band.lines)
+    else joined.push(band)
+    return joined
+  }, [])
+
+/** Cuts the page in horizontal bands. Whatever crosses both columns, such as a line or a picture, starts another one. */
+function bandsOf(lines: Line[], wide: Box[]): LineBand[] {
+  const cuts = [-Infinity, ...wide.map(({ y }) => y).toSorted((a, b) => a - b), Infinity]
+  const parts = cuts.slice(1).map((cut, index) => lines.filter(({ y, size }) => y + size / 2 >= cuts[index]! && y + size / 2 < cut))
+  return joinBands(parts.filter((part) => part.length).flatMap(splitBands))
+}
+
+/** Splits lines in bands, so a title above two columns stays whole. */
+function splitBands(lines: Line[]): LineBand[] {
   const sorted = lines.toSorted((a, b) => a.y - b.y)
   const whole = findGutter(sorted)
   if (whole || sorted.length < MIN_COLUMN_LINES * 2) return [{ lines: sorted, gutter: whole }]
@@ -168,43 +203,78 @@ function splitBands(lines: Line[]): { lines: Line[]; gutter?: { x: number; width
     bands.at(-1)!.push(line)
     previous = current
   }
-  const split = bands.map((band) => ({ lines: band, gutter: findGutter(band) }))
-  if (!split.some(({ gutter }) => gutter)) return [{ lines: sorted }]
-  // Neighbours without columns go back together.
-  return split.reduce<typeof split>((joined, band) => {
-    const last = joined.at(-1)
-    if (last && !last.gutter && !band.gutter) last.lines.push(...band.lines)
-    else joined.push(band)
-    return joined
-  }, [])
+  return joinBands(bands.map((band) => ({ lines: band, gutter: findGutter(band) })))
 }
 
 const sameStyle = (a: TextStyle, b: TextStyle): boolean =>
   a.font === b.font && Math.abs(a.size - b.size) < 0.3 && a.bold === b.bold && a.italic === b.italic && a.color === b.color && a.underline === b.underline && a.link === b.link && a.raised === b.raised && a.shade === b.shade
 
-function pushRun(runs: Run[], { text, font, size, bold, italic, color, underline, link, raised, shade }: Run): void {
-  const run = { text, font, size, bold, italic, color, underline, link, raised, shade }
+const sameRun = (a: Run, b: Run): boolean => sameStyle(a, b) && a.spacing === b.spacing
+
+function pushRun(runs: Run[], { text, font, size, bold, italic, color, underline, link, raised, shade, spacing }: Run): void {
+  const run = { text, font, size, bold, italic, color, underline, link, raised, shade, spacing }
   const last = runs.at(-1)
-  if (last && sameStyle(last, run)) last.text += text
+  if (last && sameRun(last, run)) last.text += text
   else runs.push(run)
 }
 
-/** Adds a line to a paragraph, with the spaces that the PDF only shows as gaps. */
-function addLine(runs: Run[], { pieces }: Line): void {
-  const last = runs.at(-1)
-  const [start] = pieces
-  if (last && start) {
-    const split = /\p{Ll}[-\u00ad]$/u.test(last.text) && /^\p{Ll}/u.test(start.text)
-    // The hyphen of a word such as "English-to-German" is part of it.
-    if (split && !/^\p{Ll}+-/u.test(start.text)) last.text = last.text.slice(0, -1)
-    else if (!split && !last.text.endsWith(' ')) last.text += ' '
-  }
-  let end = start?.x ?? 0
+/** Rounds down, because a line that is too wide would break. Tiny values are not worth another run. */
+function spacingOf(room: number, letters: number): number | undefined {
+  const spacing = Math.floor(room / letters / TWIP + 0.001) * TWIP
+  return spacing < 0 || spacing > TWIP * 1.5 ? Number(spacing.toFixed(2)) : undefined
+}
+
+/** True when Word breaks a justified line at the same place without help. */
+function breaksAlone({ pieces, width }: Line, next: Line): boolean {
+  let total = 0
+  let end = pieces[0]!.x
   for (const piece of pieces) {
-    const gap = piece.x - end > piece.size * 0.18 && !runs.at(-1)?.text.endsWith(' ') && !piece.text.startsWith(' ')
-    pushRun(runs, { ...piece, text: gap ? ` ${piece.text}` : piece.text })
+    total += piece.natural! + (piece.x - end > piece.size * 0.18 ? piece.space! : 0)
     end = right(piece)
   }
+  const [following] = next.pieces as [TextPiece]
+  const [word = ''] = following.text.split(' ')
+  const nextWidth = (following.natural! * word.length) / following.text.length
+  return total <= width - 0.5 && total + following.space! + nextWidth > width + 0.5
+}
+
+/** Joins the end of a line with the start of the next one, even when a word was broken between them. */
+function joinLines(last: Run, start: TextPiece): void {
+  const split = /\p{Ll}[-\u00ad]$/u.test(last.text) && /^\p{Ll}/u.test(start.text)
+  // The hyphen of a word such as "English-to-German" is part of it.
+  if (split && !/^\p{Ll}+-/u.test(start.text)) last.text = `${last.text.slice(0, -1)}\u00ad`
+  else if (!split && !last.text.endsWith(' ')) last.text += ' '
+}
+
+/** Adds a line to a paragraph, with the spaces that the PDF only shows as gaps. Lines that are `free` keep the widths of Word. */
+function addLine(runs: Run[], { pieces }: Line, free = false): void {
+  const last = runs.at(-1)
+  const [start] = pieces
+  if (last && start) joinLines(last, start)
+  let end = start?.x ?? 0
+  for (const piece of pieces) {
+    addPiece(runs, piece, piece.x - end, free)
+    end = right(piece)
+  }
+}
+
+function addPiece(runs: Run[], piece: TextPiece, space: number, free: boolean): void {
+  let { text } = piece
+  let gap = space > piece.size * 0.18 && !runs.at(-1)?.text.endsWith(' ') && !text.startsWith(' ') ? space : 0
+  // A wide gap is a space of its own, so the letters next to it keep their distance.
+  if (gap && !free && piece.space !== undefined && space > piece.space * 2) {
+    pushRun(runs, { ...piece, text: ' ', spacing: spacingOf(space - piece.space, 1) })
+    gap = 0
+  }
+  if (gap) text = ` ${text}`
+  pushRun(runs, { ...piece, text, spacing: free ? undefined : fit(piece, gap) })
+}
+
+/** Space between letters that gives a piece the width it has in the PDF, counting the gap before it. */
+function fit({ text, width, natural, space = 0, raised }: TextPiece, gap: number): number | undefined {
+  // Word makes raised text smaller by its own rules.
+  if (natural === undefined || raised) return undefined
+  return gap ? spacingOf(gap + width - space - natural, text.length + 1) : spacingOf(width - natural, text.length)
 }
 
 /** Area that a column of text fills. */
@@ -288,7 +358,10 @@ function makeParagraph(lines: Line[], area: Area, bodySize: number): Paragraph {
   const align = alignOf(lines, area)
   const rest = second?.x ?? first.x
   const runs: Run[] = []
-  lines.forEach((line) => addLine(runs, line))
+  lines.forEach((line, index) => {
+    const next = lines[index + 1]
+    addLine(runs, line, align === 'justify' && next !== undefined && line.pieces[0]!.natural !== undefined && breaksAlone(line, next))
+  })
 
   const bullet = BULLET.exec(runs[0]!.text)
   const tabs: number[] = []
@@ -300,13 +373,14 @@ function makeParagraph(lines: Line[], area: Area, bodySize: number): Paragraph {
   const aligned = align === 'center' || align === 'right'
   // Text that is not justified may still turn at the edge of its column.
   const edge = align === 'justify' ? 0 : (area.edge ?? Infinity)
+  const slack = align === 'left' ? SLACK : 0
   return {
     kind: 'text',
     runs,
     align,
     before: 0,
     indent: aligned ? 0 : Math.max(0, rest - area.x),
-    indentRight: aligned ? 0 : Math.max(0, right(area) - Math.max(edge, ...lines.map(right))),
+    indentRight: aligned ? 0 : Math.max(0, right(area) - Math.max(edge, ...lines.map(right)) - slack),
     firstLine: aligned ? 0 : first.x - Math.max(rest, area.x),
     pitch: pitchOf(lines),
     tabs,
@@ -318,7 +392,9 @@ function makeParagraph(lines: Line[], area: Area, bodySize: number): Paragraph {
 function makeRow(lines: Line[], area: Area): Paragraph {
   const runs: Run[] = []
   lines.forEach((line, index) => {
-    line.pieces.forEach((piece, position) => pushRun(runs, index > 0 && position === 0 ? { ...piece, text: `\t${piece.text}` } : piece))
+    const cell: Run[] = []
+    addLine(cell, line)
+    cell.forEach((run, position) => pushRun(runs, index > 0 && position === 0 ? { ...run, text: `\t${run.text}` } : run))
   })
   return { kind: 'text', runs, align: 'left', before: 0, indent: Math.max(0, lines[0]!.x - area.x), indentRight: 0, firstLine: 0, pitch: Math.max(...lines.map(({ size }) => size)) * SINGLE_PITCH, tabs: lines.slice(1).map(({ x }) => x - area.x) }
 }
@@ -354,15 +430,19 @@ export function paragraphsOf(lines: Line[], column: Area, bodySize: number): { b
 }
 
 function makeTable(grid: Grid, page: PageContent, bodySize: number): Table {
+  let overflow = 0
   const cells = grid.cells.map(({ box }) => {
     const inside = page.texts.filter(({ x, y, width, size }) => contains(box, x + width / 2, y - size * 0.3))
     const padding = 4
     const area = { x: box.x + padding, width: box.width - 2 * padding }
-    const paragraphs = spaceOut(paragraphsOf(linesOf(inside), area, bodySize), area, box.y) as Paragraph[]
+    const items = paragraphsOf(linesOf(settle(inside)), area, bodySize)
+    const { blocks } = place(items, area, box.y)
+    const needed = items.reduce((sum, item, index) => sum + item.box.height + (blocks[index] as Paragraph).before, 0)
+    overflow = Math.max(overflow, needed - box.height)
     const shade = page.fills.findLast((fill) => contains(fill, box.x + box.width / 2, box.y + box.height / 2) && fill.width < page.width * 0.95)
-    return { paragraphs, shade: shade?.color }
+    return { paragraphs: blocks as Paragraph[], shade: shade?.color }
   })
-  return { kind: 'table', before: 0, indent: 0, grid, cells }
+  return { kind: 'table', before: 0, indent: 0, grid, cells, overflow }
 }
 
 /** Marks the text that has a line just under it. */
@@ -385,19 +465,16 @@ function shade(texts: TextPiece[], fills: PageContent['fills'], page: PageConten
   })
 }
 
-function placePicture(picture: Picture, lines: Line[], pictures: Picture[]): Figure['floating'] {
-  const shared = lines.filter((line) => line.y < bottom(picture) && bottom(line) > picture.y)
-  if (shared.some((line) => line.x < right(picture) - 2 && right(line) > picture.x + 2)) return 'behind'
-  const neighbour = pictures.some((other) => other !== picture && other.y < bottom(picture) && bottom(other) > picture.y)
-  return shared.length || neighbour ? 'beside' : undefined
-}
+/** Says whether a picture has text or another picture at its side. */
+const floats = (picture: Picture, neighbours: Box[]): boolean =>
+  neighbours.some((other) => other !== picture && other.y < bottom(picture) - 1 && bottom(other) > picture.y + 1)
 
 /** Rebuilds the structure of a page: columns, paragraphs, tables and pictures. */
 export function layOut(page: PageContent): PageLayout {
   const grids = findTables(page.lines)
   const texts = underline(page.texts, page.lines)
   const inTable = ({ x, y, width, size }: TextPiece) => grids.some(({ box }) => contains(box, x + width / 2, y - size * 0.3))
-  const lines = linesOf(shade(texts.filter((text) => !inTable(text)), page.fills, page))
+  const lines = linesOf(settle(shade(texts.filter((text) => !inTable(text)), page.fills, page)))
   const bodySize = median(texts.flatMap(({ text, size }) => Array.from({ length: Math.ceil(text.length / 10) }, () => size))) || 11
 
   const isUnderText = (line: Box) => page.texts.some((text) => text.x < right(line) && right(text) > line.x && line.y > text.y - 1 && line.y < text.y + text.size * 0.3)
@@ -417,34 +494,40 @@ export function layOut(page: PageContent): PageLayout {
   const others = [
     ...rules.map((line) => ({ box: line, block: { kind: 'rule', before: 0, indent: 0, indentRight: 0, thickness: Math.max(line.height, 0.5), color: line.color } as Block })),
     ...grids.map((grid) => ({ box: grid.box, block: makeTable(grid, { ...page, texts }, bodySize) as Block })),
-    ...page.pictures.map((picture) => ({ box: picture as Box, block: { kind: 'picture', before: 0, indent: 0, picture, floating: placePicture(picture, lines, page.pictures) } as Block })),
+    ...page.pictures.map((picture) => ({ box: picture as Box, block: { kind: 'picture', before: 0, indent: 0, picture, floating: false } as Block })),
   ]
-  const bands = splitBands(lines)
+  const middle = area.x + area.width / 2
+  const wide = others.filter(({ box }) => box.x < middle - COLUMN_GAP && right(box) > middle + COLUMN_GAP).map(({ box }) => box)
+  const bands = bandsOf(lines, wide)
   let end = top
-  return {
-    width: page.width,
-    height: page.height,
-    margin,
-    bands: bands.map((band, index) => {
-      const start = end
-      const limit = index === bands.length - 1 ? Infinity : Math.min(...bands[index + 1]!.lines.map(({ y }) => y))
-      const areas = band.gutter ? splitArea(area, band.gutter) : [area]
-      const columns = areas.map((column, position) => {
-        const inColumn = ({ x, width }: Box) => areas.length === 1 || (x + width / 2 < right(column) + COLUMN_GAP / 2 && (position === 0 || x + width / 2 > column.x))
-        const items = [
-          ...paragraphsOf(band.lines.filter(inColumn), column, bodySize),
-          ...others.filter(({ box }) => box.y >= (index === 0 ? -Infinity : start - 1) && box.y < limit && inColumn(box)),
-        ].toSorted((a, b) => a.box.y - b.box.y)
-        const blocks = spaceOut(items, column, start)
-        end = Math.max(end, ...items.map(({ box }) => bottom(box)))
-        return { width: column.width, blocks }
-      })
-      const before = Math.min(...columns.map(({ blocks }) => blocks[0]?.before ?? Infinity))
-      if (!Number.isFinite(before)) return { before: 0, columns, gap: band.gutter?.width ?? 0 }
-      for (const { blocks } of columns) if (blocks[0]) blocks[0] = { ...blocks[0], before: blocks[0].before - before }
-      return { before, columns, gap: band.gutter?.width ?? 0 }
-    }),
-  }
+  let tangled = false
+  const placed = bands.map((band, index) => {
+    const start = end
+    const limit = index === bands.length - 1 ? Infinity : Math.min(...bands[index + 1]!.lines.map(({ y }) => y))
+    const areas = band.gutter ? splitArea(area, band.gutter) : [area]
+    const columns = areas.map((column, position) => {
+      const inColumn = ({ x, width }: Box) => areas.length === 1 || (x + width / 2 < right(column) + COLUMN_GAP / 2 && (position === 0 || x + width / 2 > column.x))
+      const own = band.lines.filter(inColumn)
+      const neighbours = [...own, ...page.pictures.filter(inColumn)]
+      const items = [
+        ...paragraphsOf(own, column, bodySize),
+        ...others
+          .filter(({ box }) => box.y >= (index === 0 ? -Infinity : start - 1) && box.y < limit && inColumn(box))
+          .map(({ box, block }) => ({ box, block: block.kind === 'picture' ? { ...block, floating: floats(block.picture, neighbours) } : block })),
+      ].toSorted((a, b) => a.box.y - b.box.y)
+      const tables = items.filter(({ block }) => block.kind === 'table')
+      const { blocks, drift } = place(items, column, start)
+      const beside = own.filter((line) => tables.some(({ box }) => line.y < bottom(box) - 2 && bottom(line) > box.y + 2))
+      tangled ||= drift > DRIFT || beside.length >= MIN_BESIDE
+      end = Math.max(end, ...items.map(({ box }) => bottom(box)))
+      return { width: column.width, blocks }
+    })
+    const before = Math.min(...columns.map(({ blocks }) => blocks[0]?.before ?? Infinity))
+    if (!Number.isFinite(before)) return { before: 0, columns, gap: band.gutter?.width ?? 0 }
+    for (const { blocks } of columns) if (blocks[0]) blocks[0] = { ...blocks[0], before: blocks[0].before - before }
+    return { before, columns, gap: band.gutter?.width ?? 0 }
+  })
+  return { width: page.width, height: page.height, margin, bands: placed, tangled }
 }
 
 const splitArea = (area: Area, gutter: { x: number; width: number }): Area[] => [
@@ -452,15 +535,18 @@ const splitArea = (area: Area, gutter: { x: number; width: number }): Area[] => 
   { x: gutter.x + gutter.width, width: right(area) - gutter.x - gutter.width },
 ]
 
-/** Writes the empty space above each block, once all of them are in order. */
-function spaceOut(items: { box: Box; block: Block }[], area: Area, top: number): Block[] {
+/** Writes the empty space above each block, once all of them are in order. `drift` is how far a block ends up below its place. */
+export function place(items: { box: Box; block: Block }[], area: Area, top: number): { blocks: Block[]; drift: number } {
   let end = top
-  return items.map(({ box, block }) => {
+  let drift = 0
+  const blocks = items.map(({ box, block }): Block => {
     if (block.kind === 'picture' && block.floating) return block
-    const before = Math.max(0, box.y - end) * SPACE_SCALE
-    end = Math.max(end, bottom(box))
+    const before = Math.max(0, box.y - end)
+    end += before + box.height + (block.kind === 'table' ? block.overflow : 0)
+    drift = Math.max(drift, end - bottom(box))
     if (block.kind === 'text') return { ...block, before }
     const indent = Math.max(0, box.x - area.x)
     return block.kind === 'rule' ? { ...block, before, indent, indentRight: Math.max(0, right(area) - right(box)) } : { ...block, before, indent }
   })
+  return { blocks, drift }
 }

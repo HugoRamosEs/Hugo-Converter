@@ -27,6 +27,12 @@ export interface TextPiece extends TextStyle {
   x: number
   y: number
   width: number
+  /** Width of the same text in Word, which is rarely the one of the PDF. */
+  natural?: number
+  /** Width of a space in Word. */
+  space?: number
+  /** True for signs that Word has no font for, such as the parts of a formula. */
+  sign?: boolean
 }
 
 export interface Picture extends Box {
@@ -44,6 +50,8 @@ export interface PageContent {
   /** Painted rectangles. */
   fills: (Box & { color: string })[]
   pictures: Picture[]
+  /** Paints the page without the text above. */
+  paintBackground?: () => Promise<Picture>
 }
 
 export const right = ({ x, width }: Pick<Box, 'x' | 'width'>): number => x + width

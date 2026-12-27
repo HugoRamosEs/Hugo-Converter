@@ -20,7 +20,6 @@ const FILES = {
   'office/worker.js': `${OFFICE}/dist/browser.worker.global.js`,
   'office/soffice.worker.js': `${OFFICE}/wasm/soffice.worker.js`,
   'office/soffice.wasm': `${OFFICE}/wasm/soffice.wasm`,
-  'office/soffice.data': `${OFFICE}/wasm/soffice.data`,
   'ort/ort-wasm-simd-threaded.mjs': `${ORT}/dist/ort-wasm-simd-threaded.mjs`,
   'ort/ort-wasm-simd-threaded.wasm': `${ORT}/dist/ort-wasm-simd-threaded.wasm`,
   'ort/ort-wasm-simd-threaded.asyncify.mjs': `${ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`,
@@ -48,13 +47,47 @@ const THREAD_FIXES = [
   ['var ENV={};', 'var ENV={MAX_CONCURRENCY:"4"};'],
 ]
 
+// Toolbars, other programs of the suite, icons and samples. It does not start without the rest of its windows.
+const UNUSED = [
+  'notebookbar',
+  ...['scalc', 'simpress', 'sdraw', 'smath', 'dbaccess', 'sbibliography', 'BasicIDE'].map((program) => `/modules/${program}/ui/`),
+  '/config/images_',
+  '/android/',
+  '/share/gallery/',
+  '/autotext/',
+  '/program/shell/',
+  '/program/intro',
+  'LinLibertine',
+  'LinBiolinum',
+]
+const PACKAGE = /files:\[(.+?)\],remote_package_size:\d+/
+const PACKED_FILE = /\{filename:"([^"]+)",start:(\d+),end:(\d+)/g
+// Free fonts whose letters are as wide as the ones of Word, used to measure text.
+const MEASURED = /\/((?:Liberation(?:Sans|Serif|Mono)|Carlito|Caladea)-(?:Regular|Bold|Italic|BoldItalic)\.ttf)$/
+
+/** Takes out of LibreOffice what is never used. Its loader has the list of files and where each one starts. */
 async function readOffice() {
-  let code = await readFile(path.join(MODULES, OFFICE, 'wasm/soffice.js'), 'utf8')
+  const folder = path.join(MODULES, OFFICE, 'wasm')
+  const [original, data] = await Promise.all([readFile(path.join(folder, 'soffice.js'), 'utf8'), readFile(path.join(folder, 'soffice.data'))])
+  let code = original
   for (const [before, after] of THREAD_FIXES) {
     if (!code.includes(before)) throw new Error(`soffice.js: "${before}" is missing`)
     code = code.replace(before, after)
   }
-  return Buffer.from(code)
+  const files = [...(PACKAGE.exec(code)?.[1] ?? '').matchAll(PACKED_FILE)].map(([, name, start, end]) => ({ name, content: data.subarray(Number(start), Number(end)) }))
+  const kept = files.filter(({ name }) => !UNUSED.some((part) => name.includes(part)))
+  const packed = Buffer.concat(kept.map(({ content }) => content))
+  const fonts = files.flatMap(({ name, content }) => (MEASURED.test(name) ? [[`fonts/${path.basename(name)}`, () => content]] : []))
+  if (fonts.length !== 20 || kept.length === files.length) throw new Error('soffice.js: the list of files has changed')
+
+  let end = 0
+  const list = kept.map(({ name, content }) => {
+    const start = end
+    end += content.length
+    return `{filename:"${name}",start:${start},end:${end}}`
+  })
+  code = code.replace(PACKAGE, () => `files:[${list}],remote_package_size:${packed.length}`)
+  return [...fonts, ['office/soffice.js', () => Buffer.from(code)], ['office/soffice.data', () => packed]]
 }
 
 const compress = promisify(brotliCompress)
@@ -86,7 +119,7 @@ async function build() {
   const sources = [
     ...[...Object.entries(FILES), ...folders.flat()].map(([name, origin]) => [name, () => readFile(path.join(MODULES, origin))]),
     ...Object.entries(MODELS).map(([name, model]) => [name, () => downloadModel(model)]),
-    ['office/soffice.js', readOffice],
+    ...(await readOffice()),
     ['office/quiet-worker.js', () => Buffer.from(QUIET_WORKER)],
   ]
   await Promise.all(

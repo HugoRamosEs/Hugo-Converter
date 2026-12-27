@@ -5,6 +5,8 @@ import {
   ColumnBreak,
   Document,
   ExternalHyperlink,
+  FrameAnchorType,
+  FrameWrap,
   HorizontalPositionRelativeFrom,
   ImageRun,
   type ISectionOptions,
@@ -14,19 +16,29 @@ import {
   type ParagraphChild,
   SectionType,
   ShadingType,
+  SoftHyphen,
   Table as WordTable,
   TableCell,
   TableLayoutType,
   TableRow,
   TabStopType,
   TextRun,
-  TextWrappingSide,
   TextWrappingType,
   VerticalMergeType,
   VerticalPositionRelativeFrom,
   WidthType,
 } from 'docx'
+import type { Frame } from './exact.ts'
 import type { Block, Figure, PageLayout, Paragraph, Rule, Run, Table } from './layout.ts'
+import type { Picture } from './page.ts'
+
+/** Page whose texts have a fixed place over a picture of everything else. */
+export interface ExactPage {
+  width: number
+  height: number
+  background: Picture
+  frames: Frame[]
+}
 
 // Word measures in twentieths of a point, and drawings in EMU.
 const twips = (points: number): number => Math.round(points * 20)
@@ -37,19 +49,28 @@ const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: A
 const LINE = { style: BorderStyle.SINGLE, size: 4, color: '808080' }
 
 function toRuns(runs: Run[]): ParagraphChild[] {
-  return runs.flatMap(({ text, font, size, bold, italic, color, underline, link, raised, shade }): ParagraphChild[] => {
+  return runs.flatMap(({ text, font, size, bold, italic, color, underline, link, raised, shade, spacing }): ParagraphChild[] => {
     const parts = text.split('\t')
     const children = parts.flatMap((part, index) => {
       const position = { superScript: raised === 'super', subScript: raised === 'sub' }
-      const run = new TextRun({ text: part, font, size: Math.round(size * 2), bold, italics: italic, color, underline: underline ? {} : undefined, shading: shade ? { type: ShadingType.CLEAR, color: 'auto', fill: shade } : undefined, ...position })
+      const letters = part.split('\u00ad').flatMap((piece, position) => (position ? [new SoftHyphen(), piece] : [piece]))
+      const run = new TextRun({ children: letters, characterSpacing: spacing ? twips(spacing) : undefined, font, size: Math.round(size * 2), bold, italics: italic, color, underline: underline ? {} : undefined, shading: shade ? { type: ShadingType.CLEAR, color: 'auto', fill: shade } : undefined, ...position })
       return index === 0 ? [run] : [new TextRun({ text: '\t' }), run]
     })
     return link ? [new ExternalHyperlink({ link, children })] : children
   })
 }
 
-function toParagraph({ runs, align, before, indent, indentRight, firstLine, pitch, tabs, level }: Paragraph): WordParagraph {
+function toParagraph({ runs, align, before, indent, indentRight, firstLine, pitch, tabs, level }: Paragraph, frame?: Frame): WordParagraph {
   return new WordParagraph({
+    frame: frame && {
+      type: 'absolute',
+      position: { x: twips(frame.x), y: twips(frame.y) },
+      width: twips(frame.width),
+      height: twips(frame.height),
+      anchor: { horizontal: FrameAnchorType.PAGE, vertical: FrameAnchorType.PAGE },
+      wrap: FrameWrap.AROUND,
+    },
     children: toRuns(runs),
     alignment: ALIGN[align],
     spacing: { before: twips(before), after: 0, line: twips(pitch), lineRule: LineRuleType.EXACT },
@@ -65,12 +86,13 @@ function toPicture({ picture, before, indent, floating }: Figure): WordParagraph
     type,
     data,
     transformation: { width: pixels(width), height: pixels(height) },
-    floating: floating && {
+    floating: floating ? {
       horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: emu(x) },
       verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: emu(y) },
-      behindDocument: floating === 'behind',
-      wrap: floating === 'behind' ? { type: TextWrappingType.NONE } : { type: TextWrappingType.SQUARE, side: TextWrappingSide.BOTH_SIDES },
-    },
+      behindDocument: true,
+      // Each text already has the place it needs.
+      wrap: { type: TextWrappingType.NONE },
+    } : undefined,
   })
   // The paragraph that holds a floating picture must take no room.
   const spacing = floating ? { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } : { before: twips(before), after: 0 }
@@ -139,15 +161,26 @@ function toSections({ width, height, margin, bands }: PageLayout, first: boolean
     children: columns.flatMap(({ blocks }, position) => {
       const children = blocks.flatMap(toBlocks)
       return position > 0 ? [space(0, new ColumnBreak()), ...children] : children
-    }).concat(space(bands[index + 1]?.before ?? 0)),
+      // LibreOffice drops the last empty line of a section, so the space goes in another one.
+    }).concat(space(bands[index + 1]?.before ?? 0), space(0)),
   }))
 }
 
+function toExactSection({ width, height, background, frames }: ExactPage, first: boolean): ISectionOptions {
+  const none = { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0 }
+  return {
+    properties: { type: first ? SectionType.CONTINUOUS : SectionType.NEXT_PAGE, page: { size: { width: twips(width), height: twips(height) }, margin: none } },
+    children: [...frames.flatMap((frame) => frame.paragraphs.map((paragraph) => toParagraph(paragraph, frame))), toPicture({ kind: 'picture', before: 0, indent: 0, picture: background, floating: true })],
+  }
+}
+
 /** Writes a Word file that looks like the pages. */
-export async function writeDocx(pages: PageLayout[]): Promise<Uint8Array<ArrayBuffer>> {
+export async function writeDocx(pages: (PageLayout | ExactPage)[]): Promise<Uint8Array<ArrayBuffer>> {
   const document = new Document({
     creator: 'Hugo Converter',
-    sections: pages.flatMap((page, index) => toSections(page, index === 0)),
+    // Without it, Word opens the file in the mode of an old version.
+    compatibility: { version: 15 },
+    sections: pages.flatMap((page, index) => ('frames' in page ? toExactSection(page, index === 0) : toSections(page, index === 0))),
   })
   return new Uint8Array(await Packer.toArrayBuffer(document))
 }

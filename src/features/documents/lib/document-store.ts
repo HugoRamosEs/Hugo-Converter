@@ -3,7 +3,7 @@ import type { ErrorCode } from '../../../lib/errors.ts'
 import { saveFiles } from '../../../lib/files.ts'
 import { Store } from '../../../lib/store.ts'
 import { codeOf, isCancelled, WorkerPool } from '../../../lib/worker-pool.ts'
-import { actionFor, canProtect, outputName, type Settings } from './plan.ts'
+import { actionFor, canProtect, needsEngine, outputName, type Settings } from './plan.ts'
 import type { DocumentResult, DocumentTask, Inspected, Progress } from './tasks.ts'
 
 export interface Doc {
@@ -23,6 +23,13 @@ export interface State {
   conversion?: { status: 'running' | 'done'; done: number; total: number; current: Progress; failed: number; saved: boolean }
 }
 
+export interface Names {
+  /** File with every document in one. */
+  joined: string
+  /** File that holds several documents. */
+  zip: string
+}
+
 export const EMPTY: State = { documents: [] }
 
 const NOT_STARTED: Progress = { engine: false, value: 0 }
@@ -37,7 +44,11 @@ export class DocumentStore extends Store<State> {
   readonly #readers = new WorkerPool<DocumentTask, DocumentResult, Progress>(createWorker, READERS)
   // The Word engine takes a lot of memory, so there is only one.
   readonly #converter = new WorkerPool<DocumentTask, DocumentResult, Progress>(createWorker, 1)
-  #results: { name: string; file: Blob }[] = []
+  // Work without that engine does not wait for its download.
+  readonly #light = new WorkerPool<DocumentTask, DocumentResult, Progress>(createWorker, 1)
+  #pool = this.#converter
+  #results: { name?: string; file: Blob }[] = []
+  #prepared = false
 
   constructor() {
     super(EMPTY)
@@ -50,7 +61,9 @@ export class DocumentStore extends Store<State> {
     await Promise.all(
       added.map(async ({ id, file }) => {
         try {
-          this.#change(id, { info: (await this.#readers.run({ type: 'inspect', file })) as Inspected })
+          const info = (await this.#readers.run({ type: 'inspect', file })) as Inspected
+          this.#change(id, { info })
+          if (info.format !== 'pdf') this.#prepare()
         } catch (error) {
           this.#change(id, { error: codeOf(error) })
         }
@@ -88,23 +101,27 @@ export class DocumentStore extends Store<State> {
     this.#forgetResults()
   }
 
-  async convert(settings: Settings, joinedName: string, zipName: string): Promise<void> {
+  async convert(settings: Settings, names: Names): Promise<void> {
     const documents = this.get().documents.filter(isReady)
-    const join = actionFor(documents.map(({ info }) => info), settings) === 'join'
+    const files = documents.map(({ info }) => info)
+    const join = actionFor(files, settings) === 'join'
+    this.#pool = needsEngine(files, settings) ? this.#converter : this.#light
+    // The old Word format is written at the end, from the joined document.
+    const partFormat = join && settings.output === 'doc' ? 'docx' : settings.output
     const newPassword = settings.protect && canProtect(settings.output) ? settings.password : undefined
     this.#results = []
     this.set({ conversion: { status: 'running', done: 0, total: documents.length, current: NOT_STARTED, failed: 0, saved: false } })
     setBusy(this, true)
     try {
-      const files = await Promise.all(documents.map((doc) => this.#convertOne(doc, settings.output, join ? undefined : newPassword)))
-      this.#results = files.filter((file) => file !== undefined)
+      const results = await Promise.all(documents.map((doc) => this.#convertOne(doc, partFormat, join ? undefined : newPassword)))
+      this.#results = results.filter((file) => file !== undefined)
       if (join) {
         // A joined document with a missing part would be a bad surprise.
         const complete = this.#results.length === documents.length
-        this.#results = complete ? [{ name: `${joinedName}.pdf`, file: await this.#run({ type: 'join', files: this.#results.map(({ file }) => file), newPassword }) }] : []
+        this.#results = complete ? [{ file: await this.#run({ type: 'join', files: this.#results.map(({ file }) => file), to: settings.output, newPassword }) }] : []
       }
       this.#report({ status: 'done', saved: this.#results.length > 0 })
-      if (this.#results.length) await this.save(zipName)
+      if (this.#results.length) await this.save(names)
     } catch (error) {
       if (isCancelled(error)) return
       this.#results = []
@@ -115,12 +132,13 @@ export class DocumentStore extends Store<State> {
   }
 
   cancel(): void {
-    this.#converter.stop()
+    this.#pool.stop()
+    if (this.#pool === this.#converter) this.#prepared = false
     this.#forgetResults()
   }
 
-  save(zipName: string): Promise<void> {
-    return saveFiles(this.#results, zipName)
+  save({ joined, zip }: Names): Promise<void> {
+    return saveFiles(this.#results.map(({ name = joined, file }) => ({ name, file })), zip)
   }
 
   async #convertOne({ id, file, info, password }: ReadyDoc, output: Settings['output'], newPassword?: string) {
@@ -136,8 +154,22 @@ export class DocumentStore extends Store<State> {
     }
   }
 
+  /** Starts the Word engine as soon as there is a Word file, while the settings are chosen. */
+  #prepare(): void {
+    if (this.#prepared) return
+    this.#prepared = true
+    // A failure is told when a file is converted.
+    this.#converter.run({ type: 'prepare' }, (current) => this.#pool === this.#converter && this.#progress(current)).catch(() => {
+      this.#prepared = false
+    })
+  }
+
   async #run(task: DocumentTask): Promise<Blob> {
-    return (await this.#converter.run(task, (current) => this.#report({ current }))) as Blob
+    return (await this.#pool.run(task, (current) => this.#progress(current))) as Blob
+  }
+
+  #progress(current: Progress): void {
+    if (this.get().conversion) this.#report({ current })
   }
 
   #report(change: Partial<NonNullable<State['conversion']>>): void {
