@@ -21,7 +21,7 @@ interface Props {
 export function DocumentList({ store, documents, ordered, disabled, onAdd }: Readonly<Props>) {
   const { t } = useI18n()
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <ol aria-label={t.documents.list} className="bg-paper border-line divide-line divide-y rounded-xl border">
         {documents.map((doc, index) => (
           <DocumentRow key={doc.id} store={store} doc={doc} position={ordered ? { first: index === 0, last: index === documents.length - 1 } : undefined} disabled={disabled} />
@@ -61,7 +61,7 @@ function DocumentRow({ store, doc: { id, file, info, password, error }, position
         <FileSheet label={extension.toUpperCase()} className={`w-10 shrink-0 sm:w-12 ${info || error ? '' : 'animate-pulse'}`} />
         <div className="min-w-0 grow">
           <p className="line-clamp-2 leading-snug font-semibold wrap-anywhere">{name}</p>
-          <p className="text-muted flex gap-x-4 text-sm tabular-nums">
+          <p className="text-muted flex flex-wrap gap-x-4 text-sm whitespace-nowrap tabular-nums">
             <span>{formatBytes(file.size, locale)}</span>
             {info?.pages && <span>{plural(text.pages, info.pages)}</span>}
           </p>

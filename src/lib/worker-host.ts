@@ -9,10 +9,12 @@ function codeOf(error: unknown): ErrorCode {
 
 /** Worker side of WorkerPool: answers every task with its result or an error code. */
 export function serve<Task, Value, Progress = number>(run: (task: Task, onProgress: (progress: Progress) => void) => Promise<Value>): void {
-  const reply = (message: WorkerReply<Value, Progress>) => self.postMessage(message)
+  const reply = (message: WorkerReply<Value, Progress>, transfer: Transferable[] = []) => self.postMessage(message, { transfer })
   self.onmessage = async ({ data }: MessageEvent<Task>) => {
     try {
-      reply({ type: 'done', value: await run(data, (progress) => reply({ type: 'progress', progress })) })
+      const value = await run(data, (progress) => reply({ type: 'progress', progress }))
+      // Pictures move to the page without being copied.
+      reply({ type: 'done', value }, value instanceof ImageBitmap ? [value] : [])
     } catch (error) {
       console.error(error)
       reply({ type: 'error', code: codeOf(error) })

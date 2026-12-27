@@ -21,6 +21,10 @@ serve<DocumentTask, DocumentResult, Progress>(async (task, onProgress) => {
     case 'prepare':
       await prepareOffice(onProgress)
       return undefined
+    case 'measure':
+      return (await import('../lib/pdf-view.ts')).pageSizes(task.key, task.file)
+    case 'paint':
+      return (await import('../lib/pdf-view.ts')).paintPage(task.key, task.file, task.number, task.width)
   }
 })
 

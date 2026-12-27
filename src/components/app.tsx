@@ -2,9 +2,10 @@
 
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { Activity, useEffect } from 'react'
+import { Activity, useEffect, useState } from 'react'
 import { useI18n } from '@/i18n/provider'
 import { toolOf } from '@/lib/tools'
+import { isBusy } from '@/lib/busy'
 import { TOOLS } from '@/lib/types'
 import { SiteHeader } from './site-header'
 import { ToolNav } from './tool-nav'
@@ -20,6 +21,7 @@ export function App() {
   const { t } = useI18n()
   const current = toolOf(usePathname())
   const { title } = t.tools[current]
+  const [visits, setVisits] = useState(0)
 
   useEffect(() => {
     document.documentElement.dataset.tool = current
@@ -28,13 +30,17 @@ export function App() {
 
   return (
     <>
-      <SiteHeader tool={current} />
-      <main className="relative isolate flex grow flex-col overflow-x-clip">
+      <a href="#main" className="skip-link">
+        {t.header.skip}
+      </a>
+      {/* The start is the empty audio tool, unless a download is running. */}
+      <SiteHeader tool={current} onHome={() => !isBusy() && setVisits(visits + 1)} />
+      <main id="main" tabIndex={-1} className="relative isolate flex grow flex-col overflow-x-clip">
         {TOOLS.map((tool) => {
           const View = VIEWS[tool]
           return (
             <Activity key={tool} mode={tool === current ? 'visible' : 'hidden'}>
-              <View />
+              <View key={tool === 'audio' ? visits : undefined} />
             </Activity>
           )
         })}

@@ -16,7 +16,6 @@ export type Action = 'convert' | 'protect' | 'join' | 'nothing'
 
 export const ACCEPTED = '.pdf,.docx,.doc,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
-export const isWord = ({ name }: File): boolean => /\.docx?$/i.test(name)
 export const isDocument = ({ name }: File): boolean => /\.(pdf|docx?)$/i.test(name)
 
 /** The usual wish: Word to PDF, one PDF to Word and several PDF files in one. */

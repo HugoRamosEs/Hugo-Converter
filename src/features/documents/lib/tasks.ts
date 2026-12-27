@@ -17,7 +17,7 @@ export interface Inspected {
 /** Changes the format of a file, its password or both. */
 export interface ConvertTask {
   type: 'convert'
-  file: File
+  file: Blob
   from: DocumentFormat
   to: DocumentFormat
   /** Password that opens the file. */
@@ -39,8 +39,29 @@ export interface PrepareTask {
   type: 'prepare'
 }
 
-export type DocumentTask = InspectTask | ConvertTask | JoinTask | PrepareTask
-export type DocumentResult = Inspected | Blob | undefined
+export interface PageSize {
+  width: number
+  height: number
+}
+
+/** Measures the pages of a PDF. The key tells one file from another. */
+export interface MeasureTask {
+  type: 'measure'
+  key: string
+  file: Blob
+}
+
+/** Paints a page of a PDF with that many pixels of width. */
+export interface PaintTask {
+  type: 'paint'
+  key: string
+  file: Blob
+  number: number
+  width: number
+}
+
+export type DocumentTask = InspectTask | ConvertTask | JoinTask | PrepareTask | MeasureTask | PaintTask
+export type DocumentResult = Inspected | Blob | PageSize[] | ImageBitmap | undefined
 
 export interface Progress {
   /** True while the Word engine downloads, which only happens once. */

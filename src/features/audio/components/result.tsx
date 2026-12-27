@@ -31,7 +31,7 @@ function ResultHeader({ result, title, running, onSearch }: Readonly<HeaderProps
   const seconds = tracks.reduce((sum, { duration }) => sum + duration, 0)
 
   return (
-    <div className={`flex gap-5 p-4 sm:gap-7 sm:p-8 lg:px-9 ${isPlaylist ? 'items-center' : 'flex-col'}`}>
+    <div className={`flex gap-5 p-4 sm:gap-7 sm:p-6 ${isPlaylist ? 'items-center' : 'flex-col'}`}>
       <Cover
         src={tracks.find((track) => track.cover)?.cover}
         wide={wide}
@@ -74,7 +74,7 @@ export function Result({ result, queue, items, running, onSearch }: Readonly<Pro
   const heading = (
     <>
       <ResultHeader result={result} title={title} running={running} onSearch={onSearch} />
-      {truncated && <p className="bg-notice mx-4 mb-4 rounded-lg px-4 py-3 text-pretty sm:mx-8 lg:mx-9">{source === 'spotify' ? t.result.truncatedSpotify : t.result.truncated}</p>}
+      {truncated && <p className="bg-notice mx-4 mb-4 rounded-lg px-4 py-3 text-pretty sm:mx-6">{source === 'spotify' ? t.result.truncatedSpotify : t.result.truncated}</p>}
     </>
   )
 
@@ -82,7 +82,7 @@ export function Result({ result, queue, items, running, onSearch }: Readonly<Pro
     return (
       <section aria-label={t.result.label} className="bg-desk grow">
         {heading}
-        <p className="text-danger px-4 font-medium sm:px-8 lg:px-9">{t.errors.protected}</p>
+        <p className="text-danger px-4 font-medium sm:px-6">{t.errors.protected}</p>
       </section>
     )
   }

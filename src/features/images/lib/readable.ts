@@ -15,12 +15,6 @@ export function ownFormat(file: File): ImageFormat {
   return FORMATS.find((format) => MIME[format] === file.type) ?? 'png'
 }
 
-/** The usual change: photos of a phone to JPG, PNG to WebP and everything else to PNG, which loses nothing. */
-export function suggestedFormat(file: File): ImageFormat {
-  if (isHeic(file)) return 'jpg'
-  return file.type === MIME.png ? 'webp' : 'png'
-}
-
 /** Vectors and icons can only be drawn by the page itself, so they become a PNG before the workers read them. */
 export async function toReadable(file: File): Promise<Blob> {
   if (!/svg|icon/.test(file.type)) return file

@@ -8,7 +8,7 @@ import { centredCrop, dragCrop, editedSize, flip, isEdited, NO_EDITS, turn, type
 import { repackJpeg } from '../src/features/images/lib/jpeg.ts'
 import { cutOut, MASK_SIDE } from '../src/features/images/lib/matte.ts'
 import { DEFAULT_SETTINGS, iconSizes, outputName, targetSize } from '../src/features/images/lib/output.ts'
-import { ownFormat, suggestedFormat } from '../src/features/images/lib/readable.ts'
+import { ownFormat } from '../src/features/images/lib/readable.ts'
 
 const SIZE = { width: 400, height: 200 }
 
@@ -52,7 +52,6 @@ test('finds the size that was asked for', () => {
 test('chooses a format from the file', () => {
   const file = (name: string, type = '') => new File([], name, { type })
   assert.deepEqual([file('a.jpg', 'image/jpeg'), file('a.webp', 'image/webp'), file('a.svg', 'image/svg+xml'), file('a.HEIC')].map(ownFormat), ['jpg', 'webp', 'png', 'jpg'])
-  assert.deepEqual([file('a.jpg', 'image/jpeg'), file('a.png', 'image/png'), file('a.webp', 'image/webp'), file('a.HEIC')].map(suggestedFormat), ['png', 'webp', 'png', 'jpg'])
 })
 
 test('writes an icon whose entries point at each image', async () => {

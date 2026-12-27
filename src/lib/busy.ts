@@ -10,6 +10,8 @@ async function keepAwake(): Promise<void> {
   if (!running.size) void lock?.release()
 }
 
+export const isBusy = (): boolean => running.size > 0
+
 /** While something runs, the logo moves, the screen stays on and closing the tab asks first. */
 export function setBusy(owner: object, busy: boolean): void {
   const before = running.size > 0

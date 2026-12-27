@@ -14,6 +14,7 @@ import type { PageContent, TextPiece } from '../src/features/documents/lib/page.
 import { actionFor, joinedName, needsEngine, outputName, suggested } from '../src/features/documents/lib/plan.ts'
 import type { Inspected } from '../src/features/documents/lib/tasks.ts'
 import { parseXml, writeXml } from '../src/features/documents/lib/xml.ts'
+import { MAX_ZOOM, MIN_ZOOM, stepZoom, wheelZoom } from '../src/features/documents/lib/zoom.ts'
 
 const BODY = { font: 'Arial', size: 10, bold: false, italic: false, color: '000000' }
 const PAGE: PageContent = { width: 600, height: 800, texts: [], lines: [], fills: [], pictures: [] }
@@ -189,4 +190,11 @@ test('a document without header does not repeat the one before', async () => {
   const plain = openDocx(await writeDocx([layOut({ ...PAGE, texts: [piece('Plain', 50, 100, 30)] })]))!
   const file = openDocx(joinDocx([wordFile('one', 20), plain]))!
   assert.match(writeXml(file.root(file.main)), /Plain.*<w:headerReference w:type="default" r:id="part2_header"\/>/)
+})
+
+test('zooms by steps and with the wheel, inside its limits', () => {
+  assert.deepEqual([stepZoom(1, 1), stepZoom(1, -1), stepZoom(1.1, 1), stepZoom(1.1, -1)], [1.25, 0.75, 1.25, 1])
+  assert.deepEqual([stepZoom(MAX_ZOOM, 1), stepZoom(MIN_ZOOM, -1)], [MAX_ZOOM, MIN_ZOOM])
+  assert.ok(wheelZoom(1, -20) > 1 && wheelZoom(1, 20) < 1)
+  assert.deepEqual([wheelZoom(1, -9999), wheelZoom(1, 9999)], [MAX_ZOOM, MIN_ZOOM])
 })

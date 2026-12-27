@@ -40,8 +40,8 @@ Paste a link and download the song, the video or the whole playlist.
 
 - Convert Word files (DOCX and DOC) to PDF.
 - Convert PDF files to Word, with the same pages, text, images, tables and columns.
-- Join Word and PDF files in one PDF or Word file, in the order and with the name you choose.
-- Protect PDF and DOCX files with a password, using AES-256.
+- Join Word and PDF files in one PDF or Word file, in the order and with the name you choose. A preview with zoom shows the result first.
+- Protect PDF and DOCX files with a password, using AES-256, or remove the one they have.
 
 Images and documents never leave your device. The interface is in English and Spanish, with light and dark themes.
 
@@ -88,7 +88,7 @@ flowchart LR
 
 The server finds and relays media, and stores no files. The browser converts the audio and joins it with the video, which is never re-encoded.
 
-Images and documents are processed only in the browser. These engines are downloaded the first time they are needed, as soon as a file or a task asks for them, and then stay on the device:
+Images and documents are processed only in the browser. These engines are downloaded the first time they are needed, as soon as a file asks for them, and then stay on the device:
 
 | Engine | Use | Download |
 | --- | --- | --- |

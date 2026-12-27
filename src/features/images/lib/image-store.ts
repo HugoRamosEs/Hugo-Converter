@@ -38,15 +38,15 @@ const poolSize = () => Math.min(Math.max(Math.floor((navigator.hardwareConcurren
 /** Pictures being edited and the work done on them. */
 export class ImageStore extends Store<State> {
   readonly #images = new WorkerPool<ImageTask, ImageResult>(imageWorker, poolSize())
-  readonly #cutter = new WorkerPool<CutoutTask, Cutout | undefined>(cutoutWorker, 1)
+  readonly #cutter = new WorkerPool<CutoutTask, Cutout>(cutoutWorker, 1)
   #results: { name: string; file: Blob }[] = []
 
   constructor() {
     super(EMPTY)
   }
 
-  async add(files: File[], edits = NO_EDITS): Promise<void> {
-    const added = files.map((file): Picture => ({ id: crypto.randomUUID(), file, edits }))
+  async add(files: File[]): Promise<void> {
+    const added = files.map((file): Picture => ({ id: crypto.randomUUID(), file, edits: NO_EDITS }))
     this.#forgetResults()
     this.set({ pictures: [...this.get().pictures, ...added], activeId: added[0]?.id ?? this.get().activeId })
     await Promise.all(
@@ -54,7 +54,6 @@ export class ImageStore extends Store<State> {
         try {
           const opened = (await this.#images.run({ type: 'open', file: await toReadable(file) })) as Opened
           this.#change(id, { opened: { ...opened, url: URL.createObjectURL(opened.preview) } })
-          if (edits.cutout) void this.#cutMissing()
         } catch (error) {
           this.#change(id, { error: codeOf(error) })
         }
@@ -81,12 +80,6 @@ export class ImageStore extends Store<State> {
     this.get().pictures.forEach(release)
     this.#forgetResults()
     this.set({ pictures: [], activeId: undefined, cutting: undefined, cutError: undefined })
-  }
-
-  /** Downloads the model that finds the backgrounds before it is needed, so the wait is shorter. */
-  prepareCutout(): void {
-    // A failure is told when a picture needs it.
-    void this.#cut().catch(() => {})
   }
 
   edit(id: string, edits: Edits): void {
@@ -159,7 +152,7 @@ export class ImageStore extends Store<State> {
       for (let [next] = pending(); next; [next] = pending()) {
         const { id, opened } = next
         this.set({ cutting: { ids: pending().map((picture) => picture.id), progress: this.get().cutting?.progress ?? 0 } })
-        const cutout = (await this.#cut(opened))!
+        const cutout = await this.#cut(opened!)
         this.#change(id, { cutout: { ...cutout, url: URL.createObjectURL(cutout.preview) } })
       }
     } catch (error) {
@@ -172,9 +165,8 @@ export class ImageStore extends Store<State> {
     }
   }
 
-  #cut(opened?: Opened): Promise<Cutout | undefined> {
-    const picture = opened && { source: opened.source, preview: opened.preview }
-    return this.#cutter.run({ picture, gpu: matchMedia('(pointer: fine)').matches }, (progress) => {
+  #cut({ source, preview }: Opened): Promise<Cutout> {
+    return this.#cutter.run({ picture: { source, preview }, gpu: matchMedia('(pointer: fine)').matches }, (progress) => {
       const { cutting } = this.get()
       if (cutting) this.set({ cutting: { ...cutting, progress } })
     })

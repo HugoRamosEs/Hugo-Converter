@@ -1,14 +1,16 @@
 'use client'
 
+import { Crop, Eraser, Feather, RefreshCw, Scaling } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
-import { FileStart } from '@/components/file-start'
-import { Field, type Mode } from '@/components/start'
+import { FileStart, type Point } from '@/components/file-start'
+import { Field } from '@/components/start'
 import { useFiles } from '@/components/use-files'
+import { WorkTitle } from '@/components/work-title'
 import { useI18n } from '@/i18n/provider'
-import { NO_EDITS, type Edits } from '../lib/edits'
+import type { Edits } from '../lib/edits'
 import { EMPTY, ImageStore } from '../lib/image-store'
 import { DEFAULT_SETTINGS, hasTransparency, type Settings } from '../lib/output'
-import { ACCEPTED, isImage, ownFormat, suggestedFormat } from '../lib/readable'
+import { ACCEPTED, isImage, ownFormat } from '../lib/readable'
 import { ConvertPanel } from './convert-panel'
 import { CropTools, type Ratio } from './crop-tools'
 import { Filmstrip } from './filmstrip'
@@ -16,38 +18,18 @@ import { SettingsPanel } from './settings-panel'
 import { Toolbar } from './toolbar'
 import { Viewer } from './viewer'
 
-const SCENES = {
-  convert: { from: { label: 'PNG', art: 'photo' }, to: { label: 'WebP', art: 'photoAfter' } },
-  resize: { from: { label: '100%', art: 'photo' }, to: { label: '50%', art: 'smaller' } },
-  crop: { from: { label: '16:9', art: 'photo' }, to: { label: '1:1', art: 'cropped' } },
-  cutout: { from: { label: 'JPG', art: 'person' }, to: { label: 'PNG', art: 'cutout' } },
-  compress: { from: { label: '9 MB', art: 'photo' }, to: { label: '2 MB', art: 'photoAfter' } },
-} satisfies Record<string, Pick<Mode<string>, 'from' | 'to'>>
-
-type Task = keyof typeof SCENES
-const TASKS = Object.keys(SCENES) as Task[]
-
-/** Settings that each task starts with. */
-function settingsFor(task: Task, file: File): Partial<Settings> {
-  switch (task) {
-    case 'convert':
-      return { format: suggestedFormat(file) }
-    case 'cutout':
-      return { format: 'png' }
-    case 'resize':
-      return { format: ownFormat(file), resize: 'pixels' }
-    case 'compress':
-      return { format: ownFormat(file), quality: 'balanced' }
-    case 'crop':
-      return { format: ownFormat(file) }
-  }
-}
+const POINTS = [
+  { name: 'convert', Icon: RefreshCw, from: { label: 'PNG', art: 'photo' }, to: { label: 'WebP', art: 'photoAfter' } },
+  { name: 'resize', Icon: Scaling, from: { label: '100%', art: 'photo' }, to: { label: '50%', art: 'smaller' } },
+  { name: 'crop', Icon: Crop, from: { label: '16:9', art: 'photo' }, to: { label: '1:1', art: 'cropped' } },
+  { name: 'cutout', Icon: Eraser, from: { label: 'JPG', art: 'person' }, to: { label: 'PNG', art: 'cutout' } },
+  { name: 'compress', Icon: Feather, from: { label: '9 MB', art: 'photo' }, to: { label: '2 MB', art: 'photoAfter' } },
+] as const satisfies (Omit<Point, 'label'> & { name: string })[]
 
 export function Images() {
   const { t } = useI18n()
   const [store] = useState(() => new ImageStore())
   const { pictures, activeId, cutting, cutError, conversion } = useSyncExternalStore(store.subscribe, store.get, () => EMPTY)
-  const [task, setTask] = useState<Task>('convert')
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   /** Edits being tried in the crop tool, applied only at the end. */
   const [draft, setDraft] = useState<Edits>()
@@ -64,34 +46,23 @@ export function Images() {
     setDraft(edits)
   }
 
-  const chooseTask = (next: Task) => {
-    setTask(next)
-    // The model is large, so phones wait until there is a picture.
-    if (next === 'cutout' && matchMedia('(pointer: fine)').matches) store.prepareCutout()
-  }
-
   const add = (files: File[]) => {
     const images = files.filter(isImage)
     setRejected(!images.length)
     if (!images.length) return
     setDraft(undefined)
-    if (!pictures.length) change({ ...DEFAULT_SETTINGS, ...settingsFor(task, images[0]!) })
-    const opened = store.add(images, { ...NO_EDITS, cutout: task === 'cutout' })
-    if (task === 'crop' && !pictures.length) void opened.then(() => startCrop(NO_EDITS))
+    if (!pictures.length) change({ ...DEFAULT_SETTINGS, format: ownFormat(images[0]!) })
+    void store.add(images)
   }
   const dragging = useFiles(add)
 
   const active = pictures.find(({ id }) => id === activeId)
   const error = rejected ? t.files.unsupported : undefined
   if (!active) {
-    const modes = TASKS.map((value) => {
-      const { name, ...text } = t.images.modes[value]
-      return { ...SCENES[value], ...text, value, label: name }
-    })
     return (
       <>
         <Field size="full" />
-        <FileStart name="image-task" text={t.images} modes={modes} value={task} onChange={chooseTask} accept={ACCEPTED} dragging={dragging} error={error} onFiles={add} />
+        <FileStart text={t.images} points={POINTS.map((point) => ({ ...point, label: t.images.points[point.name] }))} accept={ACCEPTED} dragging={dragging} error={error} onFiles={add} />
       </>
     )
   }
@@ -107,6 +78,7 @@ export function Images() {
   return (
     <>
       <Field size="none" />
+      <WorkTitle>{t.images.heading}</WorkTitle>
       <div className="workspace">
       <section aria-label={t.images.editor} className="workspace-main flex min-w-0 flex-col">
         <Viewer picture={active} draft={draft} ratio={ratio} onDraft={setDraft} dragging={dragging} cutting={cutting?.ids.includes(active.id) ? cutting.progress : undefined} />

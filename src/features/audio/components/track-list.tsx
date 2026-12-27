@@ -27,7 +27,7 @@ export function TrackList({ tracks, items, selected, onSelect, locked }: Readonl
   }
 
   return (
-    <div className="max-lg:order-2 px-2 pb-4 sm:px-4 lg:px-7">
+    <div className="max-lg:order-2 px-2 pb-4 sm:px-4">
       {!locked && (
         <label className="hoverable flex h-12 items-center gap-4 rounded-lg px-2 font-semibold">
           <input
