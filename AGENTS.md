@@ -1,6 +1,6 @@
 # Guide for coding agents
 
-Next.js app with three tools: it downloads media from YouTube, SoundCloud and Spotify links, edits images, and converts documents. It runs only on Vercel's free plan.
+Next.js app with three tools: it downloads media from YouTube, SoundCloud and Spotify links, edits images, and converts documents. It runs on Vercel's free plan, with an optional relay at home for YouTube.
 
 ## Commands
 
@@ -12,6 +12,7 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 - The server finds and relays media. All conversion happens in the browser, in the `worker` folder of each feature.
 - Images and documents never leave the device. Do not add routes for them.
 - API routes take ids, never media URLs. Accepting URLs would turn the app into an open proxy.
+- `relay` runs on a personal computer. Keep it without dependencies, and do not relax its key, its list of addresses or the limits of its service.
 - Do not bypass copy protection. Encrypted streams are refused.
 - Prefer platform APIs over new dependencies.
 - Interface text lives in `src/i18n/dictionaries`, in English and Spanish. Code, comments, documentation and commits are in English.
@@ -32,7 +33,7 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 ## When a platform stops working
 
 - YouTube: compare `PLAYER_CLIENTS` in `src/server/youtube/index.ts` with yt-dlp's `_base.py`.
-- YouTube works at home but answers `blocked` on Vercel: it refuses that server, not the code. Another region in `vercel.json` may help, but the preview and production can differ in the same one.
+- YouTube works at home but answers `blocked` on Vercel: it refuses that server, not the code. Another region in `vercel.json` may help, but the preview and production can differ in the same one. With the relay, look for `The YouTube relay does not answer` in the logs.
 - SoundCloud: check how `getClientId` finds the public key in `src/server/soundcloud/index.ts`.
 - Spotify: check the embed page data read in `src/server/spotify/parse.ts`.
 

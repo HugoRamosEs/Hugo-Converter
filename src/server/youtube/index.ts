@@ -2,9 +2,10 @@ import 'server-only'
 import { setTimeout } from 'node:timers/promises'
 import { AppError, type ErrorCode } from '../../lib/errors.ts'
 import type { MediaFormat, Resolved, Track } from '../../lib/types.ts'
-import { requestJson, requestStream } from '../http.ts'
+import { request, requestJson, requestStream } from '../http.ts'
 import { TtlCache } from '../ttl-cache.ts'
 import { backupUrl, parsePlaylistPage, parseSearch, type SearchHit } from './parse.ts'
+import { viaRelay } from './relay.ts'
 
 interface Client {
   userAgent: string
@@ -81,12 +82,16 @@ interface Video {
 const videos = new TtlCache<Video>(60 * 60_000)
 const visitors = new TtlCache<string>(6 * 60 * 60_000)
 
+/** Every request goes the same way, because YouTube ties each link to the address that asked for it. */
+const send: typeof request = async (url, init) => (await viaRelay(url, init)) ?? request(url, init)
+
 function innertube<T>(endpoint: string, client: Client, body: object, visitorData?: string): Promise<T> {
-  return requestJson<T>(`https://www.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`, {
+  const init = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': client.userAgent },
     body: JSON.stringify({ context: { client: { ...client.context, hl: 'en', visitorData } }, ...body }),
-  }).catch((error: AppError) => {
+  }
+  return requestJson<T>(`https://www.youtube.com/youtubei/v1/${endpoint}?prettyPrint=false`, init, send).catch((error: AppError) => {
     throw REFUSED.has(error.cause) ? new AppError('blocked', { cause: error.cause }) : error
   })
 }
@@ -189,7 +194,7 @@ const LINK_ATTEMPTS = 4
 /** Asks the main server for a byte range and then the backup one. Null when both fail. */
 async function requestRange(link: string, headers: HeadersInit, signal: AbortSignal): Promise<Response | null> {
   for (const url of [link, backupUrl(link)]) {
-    const response = url && (await requestStream(url, headers, signal).catch(() => null))
+    const response = url && (await requestStream(url, headers, signal, send).catch(() => null))
     if (response && response.status === 206) return response
     if (response) await response.body?.cancel()
     if (signal.aborted) throw new AppError('network')

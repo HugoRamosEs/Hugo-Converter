@@ -1,0 +1,55 @@
+[Unit]
+Description=YouTube relay for Hugo Converter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# It does not start when any of the limits below is missing. The addresses are of home networks and Tailscale.
+ExecStartPre=/usr/bin/node /opt/youtube-relay/check.mjs 10.0.0.1 172.16.0.1 192.168.1.1 100.100.100.100
+ExecStart=/usr/bin/node /opt/youtube-relay/server.mjs
+EnvironmentFile=/etc/youtube-relay.env
+Restart=always
+RestartSec=30
+
+# Runs as a temporary user without any privilege.
+DynamicUser=yes
+CapabilityBoundingSet=
+PrivateUsers=yes
+UMask=0077
+
+# Cannot change the system, see personal files or start other programs.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/mnt -/media -/srv -/boot -/var/lib -/var/log
+NoExecPaths=/
+ExecPaths=/usr/bin/node /usr/lib -/usr/lib64
+
+# Cannot reach the home network or the other Tailscale devices, so it uses a public DNS server.
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+IPAddressDeny=10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4
+BindReadOnlyPaths=/opt/youtube-relay/resolv.conf:/etc/resolv.conf
+
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+LockPersonality=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Cannot slow the computer down.
+CPUQuota=100%
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
