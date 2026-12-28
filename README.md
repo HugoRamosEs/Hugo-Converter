@@ -74,6 +74,18 @@ Vercel then publishes `main` to production and `develop` to a preview address.
 
 The free plan is enough for personal use. YouTube downloads use its function traffic, about 10 GB a month. Each device also downloads the document and background engines once, up to 150 MB.
 
+## YouTube relay
+
+This is optional. YouTube often refuses requests from Vercel, but not the ones from a home connection. A computer with Debian that is always on can send them for the app, with [Tailscale](https://tailscale.com) and no open ports in the router. If it is off, Vercel sends them as usual.
+
+1. On that computer, run `sudo bash relay/install.sh` from a copy of this repository. It must print only `OK` lines and the expected codes.
+2. Run `sudo tailscale funnel --bg 8787` and approve it in the browser. This publishes the name of the computer in a public list of certificates. In the Tailscale console, disable the key expiry of that computer, or the relay will stop when it ends.
+3. In Vercel, add `YOUTUBE_RELAY_URL` with the address that Tailscale prints, and `YOUTUBE_RELAY_KEY` with the key in `/etc/youtube-relay.env`. Save the key as a secret, and deploy again.
+
+The relay asks for the key and reaches only YouTube. It runs as a temporary user that cannot read personal files, start programs or reach the home network, and it does not start if any of these limits fails.
+
+To stop it, run `sudo tailscale funnel reset` and `sudo systemctl disable --now youtube-relay`.
+
 ## How it works
 
 ```mermaid
@@ -105,13 +117,14 @@ Images and documents are processed only in the browser. These engines are downlo
 | `src/i18n` | English and Spanish text |
 | `src/components`, `src/lib` | Shared code |
 | `scripts` | Preparation of the engines |
+| `relay` | Optional program that sends YouTube requests from home |
 | `tests` | Tests, run by Node.js |
 
 Built with Next.js, React, TypeScript, Tailwind CSS, [Mediabunny](https://mediabunny.dev), [jSquash](https://github.com/jamsinclair/jSquash), [ONNX Runtime](https://onnxruntime.ai), [PDF.js](https://mozilla.github.io/pdf.js/), [qpdf](https://qpdf.org) and [LibreOffice](https://www.libreoffice.org).
 
 ## Limitations
 
-- **YouTube** sometimes blocks requests from servers. The app waits and retries for about two minutes, but running it locally is more reliable.
+- **YouTube** sometimes blocks requests from servers. The app waits and retries for about two minutes, but running it locally or with the relay is more reliable.
 - **Spotify** audio is protected, so the app downloads the same song from YouTube or SoundCloud. It may find another version.
 - **Spotify** playlists show only their first 100 songs.
 - Live, private, age-restricted and protected content can't be downloaded.
