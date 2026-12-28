@@ -79,8 +79,8 @@ The free plan is enough for personal use. YouTube downloads use its function tra
 This is optional. YouTube often refuses requests from Vercel, but not the ones from a home connection. A computer with Debian that is always on can send them for the app, with [Tailscale](https://tailscale.com) and no open ports in the router. If it is off, Vercel sends them as usual.
 
 1. On that computer, run `sudo bash relay/install.sh` from a copy of this repository. It must print only `OK` lines and the expected codes.
-2. Run `sudo tailscale funnel --bg 8787` and approve it in the browser. This publishes the name of the computer in a public list of certificates.
-3. In Vercel, add `YOUTUBE_RELAY_URL` with the address that Tailscale prints, and `YOUTUBE_RELAY_KEY` with the key in `/etc/youtube-relay.env`. Mark the key as sensitive, and deploy again.
+2. Run `sudo tailscale funnel --bg 8787` and approve it in the browser. This publishes the name of the computer in a public list of certificates. In the Tailscale console, disable the key expiry of that computer, or the relay will stop when it ends.
+3. In Vercel, add `YOUTUBE_RELAY_URL` with the address that Tailscale prints, and `YOUTUBE_RELAY_KEY` with the key in `/etc/youtube-relay.env`. Save the key as a secret, and deploy again.
 
 The relay asks for the key and reaches only YouTube. It runs as a temporary user that cannot read personal files, start programs or reach the home network, and it does not start if any of these limits fails.
 
