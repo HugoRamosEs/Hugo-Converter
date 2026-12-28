@@ -18,8 +18,9 @@ export function TaskRunning({ status, progress, label, onCancel }: Readonly<Runn
     <div className="appear flex items-center gap-4">
       <div className="min-w-0 grow">
         <p className="mb-2 flex justify-between gap-4 font-semibold tabular-nums">
-          <span className="truncate">{status}</span>
-          <span aria-hidden="true">{Math.round(progress * 100)}%</span>
+          <span className="text-pretty">{status}</span>
+          {/* At both ends nothing can be measured, so something else has to move. */}
+          {progress > 0 && progress < 1 ? <span aria-hidden="true">{Math.round(progress * 100)}%</span> : <span className="spinner shrink-0" aria-hidden="true" />}
         </p>
         <ProgressBar value={progress} label={label} valueText={status} className="bg-sunken h-2 rounded-full" />
       </div>

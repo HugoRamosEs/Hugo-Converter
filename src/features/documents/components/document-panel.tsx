@@ -24,7 +24,8 @@ export function DocumentPanel({ store, documents, conversion, settings }: Readon
   const { status, done, total, current, failed, saved } = conversion
   if (status === 'running') {
     const progress = current.engine ? current.value : (done + current.value) / total
-    return <TaskRunning status={current.engine ? text.engine : fill(text.working, { done, total })} progress={progress} label={t.files.progress} onCancel={() => store.cancel()} />
+    const engine = current.value < 1 ? text.engine : text.opening
+    return <TaskRunning status={current.engine ? engine : fill(text.working, { done, total })} progress={progress} label={t.files.progress} onCancel={() => store.cancel()} />
   }
 
   return (

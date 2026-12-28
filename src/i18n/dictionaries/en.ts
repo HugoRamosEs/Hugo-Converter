@@ -200,6 +200,7 @@ export const en = {
     joinAction: 'Join {count} files',
     joined: 'joined-document',
     engine: 'Getting Word ready, only this first time…',
+    opening: 'Opening Word, it can take a moment…',
     working: '{done} of {total} ready',
     failed: { one: '1 document could not be converted', other: '{count} documents could not be converted' },
   },

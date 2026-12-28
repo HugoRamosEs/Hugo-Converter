@@ -19,7 +19,6 @@ const PDF = 'pdfjs-dist'
 const FILES = {
   'office/worker.js': `${OFFICE}/dist/browser.worker.global.js`,
   'office/soffice.worker.js': `${OFFICE}/wasm/soffice.worker.js`,
-  'office/soffice.wasm': `${OFFICE}/wasm/soffice.wasm`,
   'ort/ort-wasm-simd-threaded.mjs': `${ORT}/dist/ort-wasm-simd-threaded.mjs`,
   'ort/ort-wasm-simd-threaded.wasm': `${ORT}/dist/ort-wasm-simd-threaded.wasm`,
   'ort/ort-wasm-simd-threaded.asyncify.mjs': `${ORT}/dist/ort-wasm-simd-threaded.asyncify.mjs`,
@@ -46,6 +45,17 @@ const THREAD_FIXES = [
   ['var pthreadPoolSize=4;', 'var pthreadPoolSize=10;'],
   ['var ENV={};', 'var ENV={MAX_CONCURRENCY:"4"};'],
 ]
+// It asks for 1 GB at the start and room for 4 GB, which phones refuse. It starts with 128 MB, grows when needed and accepts less room.
+const MEMORY_FIXES = [
+  ['Module["INITIAL_MEMORY"]||1073741824', '134217728'],
+  [
+    'wasmMemory=new WebAssembly.Memory({initial:INITIAL_MEMORY/65536,maximum:65536,shared:true})',
+    'for(const maximum of[65536,32768,16384])try{wasmMemory=new WebAssembly.Memory({initial:INITIAL_MEMORY/65536,maximum,shared:true});break}catch(e){if(maximum===16384)throw e}',
+  ],
+]
+// The same first size inside the binary: 16384 pages, and 2048 written with the same length.
+const MEMORY_IMPORT = Buffer.from('\x06memory\x02\x03\x80\x80\x01', 'latin1')
+const SMALL_MEMORY = Buffer.from('\x06memory\x02\x03\x80\x90\x00', 'latin1')
 
 // Toolbars, other programs of the suite, icons and samples. It does not start without the rest of its windows.
 const UNUSED = [
@@ -65,15 +75,18 @@ const PACKED_FILE = /\{filename:"([^"]+)",start:(\d+),end:(\d+)/g
 // Free fonts whose letters are as wide as the ones of Word, used to measure text.
 const MEASURED = /\/((?:Liberation(?:Sans|Serif|Mono)|Carlito|Caladea)-(?:Regular|Bold|Italic|BoldItalic)\.ttf)$/
 
-/** Takes out of LibreOffice what is never used. Its loader has the list of files and where each one starts. */
+/** Takes out of LibreOffice what is never used and lowers the memory it asks for. Its loader has the list of files and where each one starts. */
 async function readOffice() {
   const folder = path.join(MODULES, OFFICE, 'wasm')
-  const [original, data] = await Promise.all([readFile(path.join(folder, 'soffice.js'), 'utf8'), readFile(path.join(folder, 'soffice.data'))])
+  const [original, data, wasm] = await Promise.all([readFile(path.join(folder, 'soffice.js'), 'utf8'), readFile(path.join(folder, 'soffice.data')), readFile(path.join(folder, 'soffice.wasm'))])
   let code = original
-  for (const [before, after] of THREAD_FIXES) {
+  for (const [before, after] of [...THREAD_FIXES, ...MEMORY_FIXES]) {
     if (!code.includes(before)) throw new Error(`soffice.js: "${before}" is missing`)
     code = code.replace(before, after)
   }
+  const memory = wasm.indexOf(MEMORY_IMPORT)
+  if (memory < 0) throw new Error('soffice.wasm: the size of the memory is missing')
+  SMALL_MEMORY.copy(wasm, memory)
   const files = [...(PACKAGE.exec(code)?.[1] ?? '').matchAll(PACKED_FILE)].map(([, name, start, end]) => ({ name, content: data.subarray(Number(start), Number(end)) }))
   const kept = files.filter(({ name }) => !UNUSED.some((part) => name.includes(part)))
   const packed = Buffer.concat(kept.map(({ content }) => content))
@@ -87,7 +100,7 @@ async function readOffice() {
     return `{filename:"${name}",start:${start},end:${end}}`
   })
   code = code.replace(PACKAGE, () => `files:[${list}],remote_package_size:${packed.length}`)
-  return [...fonts, ['office/soffice.js', () => Buffer.from(code)], ['office/soffice.data', () => packed]]
+  return [...fonts, ['office/soffice.js', () => Buffer.from(code)], ['office/soffice.wasm', () => wasm], ['office/soffice.data', () => packed]]
 }
 
 const compress = promisify(brotliCompress)
