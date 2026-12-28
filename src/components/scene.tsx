@@ -94,8 +94,8 @@ export interface Side {
 /** A sheet that goes from one format to another when it appears, and back while files are dragged over it. */
 export function Scene({ from, to }: Readonly<{ from: Side; to: Side }>) {
   return (
-    <div className="scene max-md:h-44 max-md:items-start">
-      <div className="scene-sheet max-md:mt-8 short:w-36" aria-hidden="true">
+    <div className="scene max-md:h-[clamp(9.5rem,26dvh,14rem)]">
+      <div className="scene-sheet max-md:h-[82%] max-md:w-auto" aria-hidden="true">
         <FileSheet label={from.label} filled={false}>
           {ART[from.art]}
         </FileSheet>
