@@ -32,6 +32,7 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 ## When a platform stops working
 
 - YouTube: compare `PLAYER_CLIENTS` in `src/server/youtube/index.ts` with yt-dlp's `_base.py`.
+- YouTube works at home but answers `blocked` on Vercel: it blocks whole regions, so try another one in `vercel.json`.
 - SoundCloud: check how `getClientId` finds the public key in `src/server/soundcloud/index.ts`.
 - Spotify: check the embed page data read in `src/server/spotify/parse.ts`.
 
