@@ -38,10 +38,10 @@ export function CropTools({ draft, ratio, size, onRatio, onChange, onCancel, onD
 
   return (
     <div className="bg-paper border-line appear flex flex-col gap-3 border-y p-3 lg:order-first lg:border-t-0 lg:px-5">
-      <fieldset className="strip -mx-3 -my-1 flex gap-2 px-3 py-1">
+      <fieldset className="grid grid-cols-4 gap-2 sm:flex">
         <legend className="sr-only">{text.ratio}</legend>
         {RATIOS.map((option) => (
-          <label key={option} className="choice press shrink-0 grow px-3.5">
+          <label key={option} className="choice press grow px-1 sm:px-3.5">
             <input type="radio" name="ratio" value={option} checked={option === ratio} onChange={() => choose(option)} className="sr-only" />
             {option === 'free' || option === 'original' ? text[option] : option}
           </label>

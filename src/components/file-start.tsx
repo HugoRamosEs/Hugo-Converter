@@ -39,6 +39,12 @@ export function FileStart({ text, points, accept, dragging, error, onFiles }: Re
     return () => clearInterval(timer)
   }, [still, points.length])
 
+  // What was chosen stays until the turns are played again.
+  const show = (index: number) => {
+    setCurrent(index)
+    setPaused(true)
+  }
+
   const label = paused ? t.files.play : t.files.pause
   const Icon = paused ? Play : Pause
   return (
@@ -59,11 +65,13 @@ export function FileStart({ text, points, accept, dragging, error, onFiles }: Re
         </p>
       }
     >
-      <ul className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12.5rem),1fr))] gap-x-5 sm:gap-y-1 short:mb-3 short:gap-y-1">
+      <ul className="-mx-2.5 mb-5 grid grid-cols-2 gap-1 short:mb-3">
         {points.map((point, index) => (
-          <li key={point.label} data-current={index === current || undefined} className="point">
-            <point.Icon className="size-5 shrink-0" aria-hidden="true" />
-            {point.label}
+          <li key={point.label}>
+            <button type="button" onClick={() => show(index)} aria-pressed={index === current} className="point">
+              <point.Icon className="size-5 shrink-0" aria-hidden="true" />
+              {point.label}
+            </button>
           </li>
         ))}
       </ul>

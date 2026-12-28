@@ -200,6 +200,7 @@ export const es: Dictionary = {
     joinAction: 'Unir {count} archivos',
     joined: 'documento-unido',
     engine: 'Preparando Word, solo esta primera vez…',
+    opening: 'Abriendo Word, puede tardar un poco…',
     working: '{done} de {total} listos',
     failed: { one: 'No se ha podido convertir 1 documento', other: 'No se han podido convertir {count} documentos' },
   },

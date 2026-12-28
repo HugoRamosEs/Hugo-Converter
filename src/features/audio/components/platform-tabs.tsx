@@ -29,7 +29,7 @@ export function PlatformTabs({ source, onChange }: Readonly<TabsProps>) {
               className="sr-only"
             />
             <BrandIcon source={value} className="size-5" />
-            {BRANDS[value].name}
+            <span className={value === source ? '' : 'max-sm:sr-only'}>{BRANDS[value].name}</span>
           </label>
         ))}
       </div>

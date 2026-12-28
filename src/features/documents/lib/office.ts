@@ -37,6 +37,8 @@ async function start(onProgress: (progress: Progress) => void): Promise<Worker> 
   // It needs memory shared between threads, which very old browsers do not have.
   if (!self.crossOriginIsolated) throw new AppError('codec')
   const parts = await getEngineFiles(PARTS, (value) => onProgress({ engine: true, value }))
+  // Starting it takes long on a phone, also when it was already downloaded.
+  onProgress({ engine: true, value: 1 })
   const [sofficeWasm, sofficeData] = parts.map((part) => URL.createObjectURL(part))
   const worker = new Worker(engineUrl('office/quiet-worker.js'))
   await new Promise((resolve, reject) => {

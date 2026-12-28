@@ -42,6 +42,7 @@ Next.js app with three tools: it downloads media from YouTube, SoundCloud and Sp
 - The size of each engine is written in the code that downloads it. Update it when the engine changes.
 - `@jsquash/avif/encode.js` starts threads that freeze the build. Import the encoder without threads, see `src/features/images/lib/encode.ts`.
 - LibreOffice freezes when a document needs more threads than it started with. `scripts/engines.mjs` changes both numbers.
+- LibreOffice asks for 1 GB of memory when it starts, which phones refuse. `scripts/engines.mjs` lowers it in the loader and in the binary, and both must agree.
 - pdf.js expects a page. Inside a worker it needs the factories in `src/features/documents/lib/pdf-read.ts`.
 - WebAssembly threads need the COOP and COEP headers in `next.config.ts`. Media from other sites needs `crossOrigin`.
 

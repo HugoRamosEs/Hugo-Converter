@@ -14,7 +14,7 @@ const TYPING = 400
 interface Props {
   store: DocumentStore
   documents: Doc[]
-  /** Part of the Word engine that is already here, while it downloads. */
+  /** Part of the Word engine that is already here. It is 1 while it opens, and missing once it works. */
   engine?: number
 }
 
@@ -168,10 +168,11 @@ function Missing({ doc: { file, info, password, error, previewError }, engine }:
   const failure = previewError ?? error
   const locked = info?.locked && !password
   const loading = !failure && !locked
-  const downloading = loading && engine !== undefined
+  const waiting = loading && engine !== undefined
+  const downloading = waiting && engine < 1
   const messageOf = (): string => {
     if (failure) return `${name}: ${t.errors[failure]}`
-    if (downloading) return t.documents.engine
+    if (waiting) return downloading ? t.documents.engine : t.documents.opening
     return fill(locked ? text.locked : text.loading, { name })
   }
   return (

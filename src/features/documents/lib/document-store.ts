@@ -29,7 +29,7 @@ export type ReadyDoc = Doc & { info: Inspected }
 
 export interface State {
   documents: Doc[]
-  /** Part of the Word engine that is already here, while it downloads. */
+  /** Part of the Word engine that is already here. It is 1 while it opens, and missing once it works. */
   engine?: number
   conversion?: { status: 'running' | 'done'; done: number; total: number; current: Progress; failed: number; saved: boolean }
 }
@@ -150,8 +150,10 @@ export class DocumentStore extends Store<State> {
     // The old Word format is written at the end, from the joined document.
     const partFormat = join && settings.output === 'doc' ? 'docx' : settings.output
     const newPassword = settings.protect && canProtect(settings.output) ? settings.password : undefined
+    const { engine } = this.get()
+    const current = this.#pool === this.#converter && engine !== undefined ? { engine: true, value: engine } : NOT_STARTED
     this.#results = []
-    this.set({ conversion: { status: 'running', done: 0, total: documents.length, current: NOT_STARTED, failed: 0, saved: false } })
+    this.set({ conversion: { status: 'running', done: 0, total: documents.length, current, failed: 0, saved: false } })
     setBusy(this, true)
     try {
       const results = await Promise.all(documents.map((doc) => this.#convertOne(doc, partFormat, join ? undefined : newPassword)))
@@ -240,7 +242,8 @@ export class DocumentStore extends Store<State> {
   }
 
   #progress(current: Progress): void {
-    if (current.engine) this.set({ engine: current.value })
+    // The light work knows nothing about the engine.
+    if (current.engine || this.#pool === this.#converter) this.set({ engine: current.engine ? current.value : undefined })
     if (this.get().conversion && this.#pool === this.#converter) this.#report({ current })
   }
 
